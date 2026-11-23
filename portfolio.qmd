@@ -1,9 +1,15 @@
 ---
 title: "Portfolio"
-description: "Projects and applied write-ups across data science, ML, and GenAI."
+description: "Projects and applied write-ups across agentic AI, ML engineering, and data products."
+image: assets/profile.png
+image-alt: "Konstantinos Patelis — Portfolio"
 listing:
   contents: projects
-  type: grid
+  type: default
   sort: "date desc"
   categories: true
+  fields: [image, date, title, description, categories, reading-time]
+  image-align: left
+page-layout: full
+title-block-banner: false
 ---

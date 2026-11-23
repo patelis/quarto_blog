@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="KP monogram">
+  <style>
+    .bg { fill: #1D4ED8; }
+    .fg { fill: #FFFFFF; }
+    .dot { fill: #F59E0B; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #2563EB; }
+    }
+  </style>
+  <rect class="bg" x="2" y="2" width="60" height="60" rx="12" />
+  <text class="fg" x="30" y="42" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" letter-spacing="-1">KP</text>
+  <circle class="dot" cx="52" cy="14" r="3.5" />
+</svg>

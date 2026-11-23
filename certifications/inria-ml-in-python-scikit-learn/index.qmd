@@ -4,7 +4,8 @@ description: "Practical machine learning with scikit-learn — building predicti
 issuer: "INRIA"
 date: "2023-01-19"
 image: "badge.svg"
-categories: [ML, Python, ScikitLearn]
+image-alt: "Machine Learning in Python with scikit-learn badge"
+categories: [Machine Learning]
 skills:
   - "scikit-learn"
   - "Predictive Modelling Pipeline"

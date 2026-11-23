@@ -10,7 +10,12 @@ Looks like that page wandered off — it doesn't exist, has moved, or never made
 
 Here's the way back:
 
-[Home](/){.btn .btn-primary role="button"} [Blog](/blog.html){.btn .btn-outline-primary role="button"} [Portfolio](/portfolio.html){.btn .btn-outline-primary role="button"} [Certifications](/certifications.html){.btn .btn-outline-primary role="button"}
+::: {.cta-group .justify-center}
+[Home](/){.btn .btn-primary role="button"}
+[Portfolio](/portfolio.html){.btn .btn-outline-primary role="button"}
+[Certifications](/certifications.html){.btn .btn-outline-primary role="button"}
+[Blog](/blog.html){.btn .btn-outline-primary role="button"}
+:::
 
 Or use the search box in the top bar to track down what you were after.
 :::

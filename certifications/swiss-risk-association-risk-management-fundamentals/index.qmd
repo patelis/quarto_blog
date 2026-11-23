@@ -4,7 +4,8 @@ description: "UBS Risk Curriculum attestation certified by the Swiss Risk Associ
 issuer: "Swiss Risk Association"
 date: "2025-12-19"
 image: "badge.png"
-categories: [Risk, Finance]
+image-alt: "Risk Management Fundamentals (Level I) badge"
+categories: [Risk]
 skills:
   - "Financial Risk"
   - "Market Risk"

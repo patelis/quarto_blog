@@ -1,392 +1,991 @@
-/* css styles */
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+/* ==========================================================================
+   kpatelis.com — Style A: Swiss Quant Editorial
+   Shared layout, component, typography, and accessibility rules.
+   Color tokens are compiled via theme-light.scss and theme-dark.scss.
+   ========================================================================== */
 
-:root {
-  --bs-font-sans-serif: 'Inter', system-ui, -apple-system, sans-serif;
-  --bs-body-font-family: var(--bs-font-sans-serif);
-
-  /* Light Mode Defaults (matching Lux/User Reference) */
-  --quarto-bg: #ffffff;
-  --quarto-text: #373a3c;
-  --quarto-border: #dee2e6;
-  --primary-color: #2780e3;
-  /* Cosmo Blue */
-  --code-bg: #f8f9fa;
-}
-
+/* --- Base Typography & Measure --- */
 body {
-  font-family: var(--bs-body-font-family);
-  background-color: var(--quarto-bg);
-  color: var(--quarto-text);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  background-color: var(--surface-page);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
 }
 
-/* --- Dark Mode Overrides --- */
-/* Quarto adds .quarto-dark to body when dark theme is active */
-body.quarto-dark {
-  --quarto-bg: #222222;
-  --quarto-text: #f0f0f0;
-  --quarto-border: #444444;
-  --code-bg: #2d2d2d;
-
-  /* Bootstrap overrides for dark mode */
-  --bs-body-bg: #222222;
-  --bs-body-color: #f0f0f0;
-  --bs-heading-color: #ffffff;
-
-  /* Force Primary Color to match Cosmo Blue, overriding Darkly's Green */
-  --bs-primary: #2780e3;
-  --primary-color: #2780e3;
-
-  /* Depth: a faint primary glow from the top instead of a flat fill */
-  background-image: radial-gradient(1100px 520px at 50% -8%, rgba(39, 128, 227, 0.10), transparent 62%);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+h1, h2, h3, .h1, .h2, .h3, .title {
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
-/* Lift cards off the darker backdrop for a sense of elevation */
-body.quarto-dark .card,
-body.quarto-dark .quarto-grid-item {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+h1, .title {
+  line-height: 1.15;
 }
 
-/* Ensure links and other elements respect the dark theme */
-body.quarto-dark a {
-  color: #5aaafa;
-  /* Light blue for links in dark mode */
+h2 {
+  margin-top: 2.25rem;
+  margin-bottom: 0.85rem;
+  line-height: 1.25;
 }
 
-/* Override Bootstrap Darkly Buttons if they use the green primary */
-body.quarto-dark .btn-primary {
-  background-color: #2780e3;
-  border-color: #2780e3;
+h3 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.6rem;
+  line-height: 1.3;
 }
 
-body.quarto-dark .card {
-  background-color: #2c2c2c;
-  border-color: var(--quarto-border);
+.listing-date,
+.quarto-title-meta-contents,
+.cert-meta,
+.credibility-strip,
+.hero-eyebrow {
+  font-variant-numeric: tabular-nums;
 }
 
-body.quarto-dark .list-group-item {
-  background-color: #2c2c2c;
-  border-color: var(--quarto-border);
+/* Comfortable reading measure for articles (blog posts & project deep-dives) */
+.page-layout-article #quarto-document-content > p,
+.page-layout-article #quarto-document-content > ul,
+.page-layout-article #quarto-document-content > ol,
+.page-layout-article section > p,
+.page-layout-article section > ul,
+.page-layout-article section > ol {
+  max-width: 68ch;
+  line-height: 1.7;
 }
 
-/* --- Navbar --- */
-.navbar {
-  background-color: var(--quarto-bg) !important;
-  border-bottom: 1px solid var(--quarto-border);
-  padding: 0.8rem 1rem;
-}
-
-.navbar-brand {
-  font-weight: 600;
-  font-size: 1.2rem;
-  color: var(--quarto-text) !important;
-}
-
-.nav-link {
-  color: var(--quarto-text) !important;
-  opacity: 0.8;
-  font-size: 0.95rem;
-}
-
-.nav-link:hover,
-.nav-link.active {
-  opacity: 1;
-  color: var(--primary-color) !important;
-}
-
-/* --- Trestles Layout (Home/About) --- */
-/* Custom Grid Setup for 30/70 Split on Desktop */
-@media (min-width: 992px) {
-  .quarto-about-trestles {
-    display: grid;
-    grid-template-columns: 30fr 70fr;
-    gap: 3rem;
-    align-items: center;
-    /* Vertical alignment */
-  }
-
-  .quarto-about-trestles .about-entity {
-    width: auto;
-    /* Let grid control width */
-  }
-
-  .quarto-about-trestles .about-contents {
-    width: auto;
-    /* Let grid control width */
-  }
-}
-
-.quarto-about-trestles .about-entity {
-  /* Removed border-right for cleaner look */
-  border-right: none;
-  /* Center the content */
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  /* Increase width slightly if needed, but flex handles usually */
-}
-
-.quarto-about-trestles .about-image {
-  border: none;
-  width: 250px;
-  max-width: 100%;
-  border-radius: 16px;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-  }
-
-.quarto-about-trestles .about-image:hover {
-  transform: translateY(-3px);
-}
-
-.my-focus {
-  background: var(--code-bg);
-  border-left: 4px solid var(--primary-color);
-  border-radius: 10px;
-  padding: 1rem 1.5rem 1.25rem;
-  margin: 1.25rem 0 1.5rem;
-  /* override the justified text inherited from .about-contents, which
-     stretches the spaces on these short lines into huge gaps */
-  text-align: left;
-}
-
-.my-focus h3 {
-  margin-top: 0;
-  margin-bottom: 0.75rem;
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-
-.my-focus ul {
-  list-style: none;
-  padding-left: 0;
-  margin-bottom: 0;
-}
-
-/* `.my-focus ul li` (not `.my-focus li`) so these beat the more global
-   `.about-contents li { display: flex }` rule that otherwise breaks the layout */
-.my-focus ul li {
-  display: block;
-  margin-bottom: 0.4rem;
-}
-
-.my-focus ul li:last-child {
-  margin-bottom: 0;
-}
-
-.my-focus ul li i {
-  color: var(--primary-color);
-  margin-right: 0.4rem;
-}
-
-.quarto-about-trestles .about-contents {
-  text-align: justify;
-  /* Ensure no lines look longer than others */
-}
-
-.about-link {
-  border: 1px solid var(--quarto-border);
-  border-radius: 20px;
-  padding: 0.3rem 0.8rem;
-  transition: all 0.2s;
-}
-
-.about-link:hover {
-  background-color: rgba(39, 128, 227, 0.1);
-  color: var(--primary-color);
-  text-decoration: none;
-}
-
-/* Custom List Styling */
-.about-contents ul {
-  list-style-type: none;
-  /* Remove default bullets */
-  padding-left: 0;
-}
-
-.about-contents li {
-  margin-bottom: 0.5rem;
-  display: flex;
-  align-items: center;
-}
-
-.about-contents li i {
-  margin-right: 10px;
-  color: var(--primary-color);
-  font-size: 1.1em;
-}
-
-/* --- Portfolio Grid Styles --- */
-/* Quarto's grid items */
-.quarto-grid-item {
-  border: 1px solid var(--quarto-border);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--quarto-bg);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.quarto-grid-item:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-}
-
-.card-img-top {
-  height: 180px;
-  object-fit: contain;
-  padding: 0.75rem;
-  background: var(--code-bg);
-  border-bottom: 1px solid var(--quarto-border);
-}
-
-body.quarto-dark .card-img-top {
-  background: #2d2d2d;
-}
-
-.card-title {
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-}
-
-/* Clamp listing-card descriptions to 3 lines for consistent card heights */
-.card .card-text.description,
-.card .listing-description {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  line-clamp: 3;
-  overflow: hidden;
-}
-
-/* --- Blog Post List --- */
-.quarto-post {
-  border-bottom: 1px solid var(--quarto-border);
-  padding-bottom: 1.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.quarto-post .thumbnail {
-  border-radius: 6px;
-}
-
-/* --- Code Blocks --- */
-/* Light theme default (GitHub-light-ish on the cosmo neutral) */
-div.sourceCode {
-  background-color: var(--code-bg);
-  color: #24292f;
-  border-radius: 12px;
-  padding: 1.5rem 1rem 1rem 1rem;
-  position: relative;
-  margin-bottom: 2rem;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
-  border: 1px solid var(--quarto-border);
-}
-
-/* Dark theme override (VS Code style) */
-body.quarto-dark div.sourceCode {
-  background-color: #1e1e1e;
-  color: #d4d4d4;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  border-color: rgba(255, 255, 255, 0.05);
-}
-
-/* Traffic Lights — read fine on both backgrounds */
-div.sourceCode::before {
-  content: "";
-  position: absolute;
-  top: 15px;
-  left: 15px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #ff5f56;
-  box-shadow: 20px 0 0 #ffbd2e, 40px 0 0 #27c93f;
-}
-
-/* Scrollbar — theme-aware */
-div.sourceCode pre::-webkit-scrollbar {
-  height: 8px;
-}
-
-div.sourceCode pre::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.2);
+/* --- Accessibility: Global Focus Ring & Reduced Motion --- */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   border-radius: 4px;
 }
 
-body.quarto-dark div.sourceCode pre::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+.code-copy-button:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
 }
 
-code {
-  font-family: 'Fira Code', monospace;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-/* --- Certifications --- */
-/* Custom listing template lives at _templates/certification-card.ejs */
-.certification-badge {
-  height: 200px;
-  object-fit: contain;
-  padding: 0.75rem;
-  background: transparent;
-  border-bottom: 1px solid var(--quarto-border);
-}
-
-.certification-issuer {
+/* --- Buttons (WCAG AA/AAA Contrast Guaranteed in Light & Dark) --- */
+.btn-primary {
+  background-color: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
   font-weight: 600;
-  opacity: 0.85;
-  margin-bottom: 0.25rem;
-}
-
-.certification-skills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.5rem 0 0.75rem;
-}
-
-.skill-chip {
-  display: inline-block;
-  padding: 0.22rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  background: var(--code-bg);
-  color: var(--quarto-text);
-  border: 1px solid var(--quarto-border);
-  white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
-}
-
-.skill-chip:hover {
-  background: rgba(39, 128, 227, 0.08);
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-  transform: translateY(-1px);
-}
-
-body.quarto-dark .skill-chip {
-  background: #2d2d2d;
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-body.quarto-dark .skill-chip:hover {
-  background: rgba(90, 170, 250, 0.12);
-  border-color: #5aaafa;
-  color: #5aaafa;
-}
-
-/* --- CTA buttons (home + project pages) --- */
-.btn-primary,
-.btn-outline-primary {
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  padding: 0.55rem 1.2rem;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .btn-primary:hover,
-.btn-outline-primary:hover {
+.btn-primary:focus-visible {
+  background-color: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
+  color: var(--btn-primary-fg);
+  text-decoration: none;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.24);
+}
+
+.btn-outline-primary {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-weight: 600;
+  padding: 0.55rem 1.2rem;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus-visible {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.cta-group.justify-center {
+  justify-content: center;
+}
+
+.cta-group p {
+  display: contents;
+  margin: 0;
+}
+
+/* --- Navbar (Translucent Glass + Scoped Selectors) --- */
+.navbar {
+  background-color: var(--navbar-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.65rem 1rem;
+}
+
+.navbar-brand-container {
+  gap: 0.5rem;
+}
+
+.navbar-logo {
+  height: 28px;
+  max-height: 28px;
+  width: 28px;
+  border-radius: 6px;
+}
+
+.navbar .navbar-brand {
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.navbar .navbar-nav .nav-link {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+  padding-left: 0.7rem;
+  padding-right: 0.7rem;
+  transition: color 0.15s ease;
+}
+
+.navbar .navbar-nav .nav-link:hover,
+.navbar .navbar-nav .nav-link.active {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.navbar .navbar-nav .nav-link.active {
+  font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+  .navbar {
+    padding: 0.55rem 0.65rem;
+  }
+  .navbar .navbar-brand {
+    font-size: 0.94rem;
+    white-space: nowrap;
+  }
+  .navbar-logo {
+    height: 24px;
+    max-height: 24px;
+    width: 24px;
+  }
+  .quarto-navbar-tools {
+    gap: 0.15rem;
+  }
+}
+
+/* --- Footer --- */
+.nav-footer {
+  background-color: var(--surface-footer);
+  border-top: 1px solid var(--border-subtle);
+  padding: 1.4rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.nav-footer a {
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.nav-footer a:hover {
+  color: var(--accent);
+}
+
+.nav-footer-center .nav-item {
+  margin: 0 0.25rem;
+}
+
+/* ==========================================================================
+   Homepage — Swiss Quant Editorial Hero, Focus Cards, Credibility & Featured
+   ========================================================================== */
+.home-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+  align-items: start;
+  max-width: 1120px;
+  margin: 1.25rem auto 2.5rem;
+}
+
+@media (min-width: 860px) {
+  .home-hero {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 3.5rem;
+    margin-top: 2.25rem;
+    margin-bottom: 3rem;
+  }
+}
+
+.hero-portrait-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.hero-portrait {
+  width: 210px;
+  height: 210px;
+  object-fit: cover;
+  border-radius: 50%;
+  padding: 5px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card-hover);
+  transition: transform 0.25s ease;
+}
+
+.hero-portrait:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(39, 128, 227, 0.25);
+}
+
+@media (max-width: 859.98px) {
+  .hero-portrait {
+    width: 168px;
+    height: 168px;
+  }
+}
+
+.hero-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.9rem;
+  margin-top: 1.1rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.hero-social-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.hero-social-links a:hover {
+  color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.hero-copy-col {
+  text-align: left;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.85rem;
+}
+
+.hero-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent-ochre);
+  flex-shrink: 0;
+}
+
+.hero-headline {
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  margin: 0 0 1.15rem;
+  max-width: 24ch;
+}
+
+.hero-bio {
+  max-width: 64ch;
+  color: var(--text-muted);
+  font-size: 1.02rem;
+  line-height: 1.68;
+}
+
+.hero-bio p {
+  margin-bottom: 0.95rem;
+}
+
+.hero-bio strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.hero-note {
+  margin-top: 1.15rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  max-width: 64ch;
+}
+
+/* 3-Column Capability Cards */
+.focus-section {
+  max-width: 1120px;
+  margin: 0 auto 2.5rem;
+}
+
+.focus-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+}
+
+@media (min-width: 768px) {
+  .focus-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.focus-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 1.35rem 1.4rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.focus-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.focus-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.focus-card h3 {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.4rem;
+  color: var(--text-primary);
+}
+
+.focus-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.focus-card-stack {
+  margin-top: 0.7rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* Credibility Strip */
+.credibility-strip {
+  max-width: 1120px;
+  margin: 0 auto 2.75rem;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem 1.75rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.credibility-strip strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.credibility-sep {
+  color: var(--border-strong);
+}
+
+@media (max-width: 639.98px) {
+  .credibility-sep {
+    display: none;
+  }
+}
+
+/* Featured Work Band on Home */
+.home-featured {
+  max-width: 1120px;
+  margin: 0 auto 2rem;
+}
+
+.section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.section-header-row h2 {
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+  font-size: 1.45rem;
+}
+
+.section-header-link {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.featured-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+}
+
+@media (min-width: 768px) {
+  .featured-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.featured-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 1.35rem 1.4rem;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.featured-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+  text-decoration: none;
+}
+
+.featured-tag {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-ochre);
+  margin-bottom: 0.5rem;
+}
+
+.featured-card h3 {
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 1.2rem;
+  margin: 0 0 0.45rem;
+  color: var(--text-primary);
+}
+
+.featured-card p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin: 0 0 1rem;
+}
+
+.featured-cta {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Portfolio & Blog Listings (Horizontal Feature Cards via type: default)
+   ========================================================================== */
+.quarto-listing-default .quarto-post {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  gap: 1.75rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.quarto-listing-default .quarto-post:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.quarto-listing-default .quarto-post .thumbnail {
+  flex-basis: 38%;
+  max-width: 380px;
+  align-self: center;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-subtle);
+}
+
+.quarto-listing-default .quarto-post .thumbnail img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+  display: block;
+}
+
+.quarto-listing-default .quarto-post .listing-title {
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 0.45rem;
+}
+
+.quarto-listing-default .quarto-post .listing-title a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.quarto-listing-default .quarto-post .listing-title a:hover {
+  color: var(--accent);
+}
+
+.quarto-listing-default .quarto-post .listing-description {
+  color: var(--text-muted);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+/* Quarto Listing Category Pills (Accessible Contrast in Both Modes) */
+.listing-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.listing-categories .listing-category {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  opacity: 1;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.listing-categories .listing-category:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+/* Sidebar Categories List */
+.quarto-listing-category-title {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.65rem;
+}
+
+.quarto-listing-category .category {
+  font-size: 0.9rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  color: var(--text-muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.quarto-listing-category .category:hover,
+.quarto-listing-category .category.active {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Listing Filter / Sort Toolbar Polish */
+.quarto-listing-filter .input-group-text,
+.quarto-listing-sort .input-group-text {
+  background-color: var(--surface-subtle);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.quarto-listing-filter .form-control,
+.quarto-listing-sort .form-select {
+  background-color: var(--surface-card);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.quarto-listing-sort .form-select {
+  min-width: 11.5rem;
+}
+
+/* ==========================================================================
+   Certifications Grid Showcase (_templates/certification-card.ejs)
+   ========================================================================== */
+.cert-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 700px) {
+  .cert-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .cert-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.cert-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cert-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.cert-badge-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 156px;
+  padding: 1rem 1.25rem;
+  background-color: var(--surface-badge);
+  border-bottom: 1px solid var(--border-subtle);
+  text-decoration: none;
+}
+
+.cert-badge-img {
+  max-height: 122px;
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.cert-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding: 1.15rem 1.25rem 0.95rem;
+}
+
+.cert-meta {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.45rem;
+}
+
+.cert-title {
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 0.75rem;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.cert-title a {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.cert-title a:hover {
+  color: var(--accent);
+}
+
+.cert-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+/* Static skill chips — clean, compact, no false hover lift */
+.skill-chip {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  background-color: var(--surface-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.skill-chip-more {
+  color: var(--text-muted);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.72rem;
+}
+
+.cert-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  margin-top: auto;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.cert-footer a {
+  color: var(--accent);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.cert-footer a:hover {
+  text-decoration: underline;
+}
+
+/* Certification Detail Page Badge */
+.cert-detail-badge {
+  background-color: var(--surface-badge);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 1rem;
+  display: inline-block;
+}
+
+/* ==========================================================================
+   Code Blocks, Outputs, Callouts, Tables & Figures
+   ========================================================================== */
+div.sourceCode {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 0.25rem 0;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-card);
+  position: relative;
+}
+
+div.sourceCode pre.sourceCode {
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  background: transparent;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+/* Unified cell output block styling (R/Python stdout & stderr) */
+.cell-output-stdout pre,
+.cell-output-stderr pre {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Always-discoverable, keyboard-accessible copy button */
+pre > code.sourceCode ~ button.code-copy-button,
+div.sourceCode .code-copy-button {
+  opacity: 0.65;
+  top: 0.45rem;
+  right: 0.45rem;
+  transition: opacity 0.15s ease;
+}
+
+div.sourceCode:hover .code-copy-button,
+div.sourceCode .code-copy-button:focus-visible {
+  opacity: 1;
+}
+
+div.sourceCode pre::-webkit-scrollbar {
+  height: 7px;
+}
+
+div.sourceCode pre::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+/* Inline code */
+:not(pre) > code {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.86em;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  color: var(--text-primary);
+}
+
+/* Tables */
+.table,
+main table {
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+main table thead th {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 2px solid var(--border-strong);
+}
+
+main table tbody td {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Figures & Dark-Mode Chart/SVG Framing */
+figure.figure {
+  margin: 1.75rem 0;
+}
+
+figure.figure figcaption {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  margin-top: 0.6rem;
+  line-height: 1.5;
+}
+
+.page-layout-article figure.figure img,
+.page-layout-article .quarto-figure img {
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+body.quarto-dark .page-layout-article figure.figure img,
+body.quarto-dark .page-layout-article .quarto-figure img {
+  background-color: #F4F6F8;
+  padding: 0.75rem;
+  border-color: var(--border-subtle);
+}
+
+/* Project Snapshot Bar */
+.project-snapshot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.75rem;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.project-snapshot-meta,
+.project-snapshot-meta p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.project-snapshot-meta strong {
+  color: var(--text-primary);
+}
+
+/* Right-side TOC polish */
+#TOC .nav-link {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  border-left: 2px solid transparent;
+  padding-left: 0.75rem;
+}
+
+#TOC .nav-link:hover,
+#TOC .nav-link.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
 }

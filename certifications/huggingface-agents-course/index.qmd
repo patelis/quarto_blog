@@ -2,9 +2,10 @@
 title: "Hugging Face AI Agents Course"
 description: "Designing LLM agents end-to-end with smolagents, LangGraph, and LlamaIndex — tool loops, function calling, RAG, and agent evaluation."
 issuer: "Hugging Face"
-date: "2025-12-10"
+date: "2025-12-08"
 image: "badge.svg"
-categories: [AI, ML, Agents]
+image-alt: "Hugging Face AI Agents Course badge"
+categories: [Agentic AI, Machine Learning]
 skills:
  - "LLM Agents"
  - "Tools / Actions / Observations"

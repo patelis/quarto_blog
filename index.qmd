@@ -1,48 +1,118 @@
 ---
-title: "Konstantinos Patelis"
-description: "Quantitative analyst in Zurich, working in stress testing and building AI solutions at UBS."
+pagetitle: "Konstantinos Patelis — Quantitative Risk & Agentic AI"
+description: "Quantitative analyst & Product Owner in Zurich, working in stress testing and building production agentic AI solutions at UBS."
 image: assets/profile.png
 image-alt: "Headshot of Konstantinos Patelis"
 page-layout: full
+title-block-style: none
+toc: false
 include-in-header:
   - _includes/json-ld-person.html
-about:
-  template: trestles
-  links:
-    - icon: twitter
-      text: Twitter
-      href: https://twitter.com/k_patelis
-    - icon: linkedin
-      text: LinkedIn
-      href: https://www.linkedin.com/in/kospatelis/
-    - icon: github
-      text: Github
-      href: https://github.com/patelis
-    - icon: envelope-fill
-      text: Email
-      href: mailto:kpatelis@outlook.com
 ---
 
-## Hello there!!
+```{=html}
+<section class="home-hero" aria-label="Introduction">
+  <div class="hero-portrait-col">
+    <img src="assets/profile.png" alt="Headshot of Konstantinos Patelis" class="hero-portrait" width="210" height="210" />
+    <nav class="hero-social-links" aria-label="Social links">
+      <a href="https://www.linkedin.com/in/kospatelis/" target="_blank" rel="noopener"><i class="bi bi-linkedin" aria-hidden="true"></i> LinkedIn</a>
+      <a href="https://github.com/patelis" target="_blank" rel="noopener"><i class="bi bi-github" aria-hidden="true"></i> GitHub</a>
+      <a href="https://twitter.com/k_patelis" target="_blank" rel="noopener"><i class="bi bi-twitter-x" aria-hidden="true"></i> X</a>
+      <a href="mailto:kpatelis@outlook.com"><i class="bi bi-envelope-fill" aria-hidden="true"></i> Email</a>
+    </nav>
+  </div>
 
-I live in Zurich and work as a Quantitative Analyst with a focus on Combined Stress Testing models at UBS. Lately my work revolves around developing GenAI solutions and products using LangGraph and Azure OpenAI, while I am simultaneously the Product Owner for the Lombard & Retail Pod managing analytics for diverse portfolios.
+  <div class="hero-copy-col">
+    <div class="hero-eyebrow">
+      <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+      <span>Zurich &middot; Quantitative Risk &amp; Agentic AI</span>
+    </div>
 
-I studied Mechanical Engineering at the National Technical University of Athens (M.Eng, 2015), before moving to Zurich a year later to complete my M.Sc. in Management, Technology and Economics at ETH Zurich. Since 2018 I have worked at various roles in the Risk and Data Science space and have gained experience across portfolios and models in the Investment Banking, Personal & Corporate and Global Wealth Management divisions.
+    <h1 class="hero-headline">Building production agentic AI with the rigor of Swiss quantitative finance.</h1>
 
-I have been programming all the way back to my university studies and have settled to use Python and R for most of my work and day-to-day needs. I have experience analyzing huge amounts of data, building and training ML and DL models, deploying them as APIs and overall crafting data products and solutions.
+    <div class="hero-bio">
+      <p>I am an <strong>Associate Director &amp; Product Owner</strong> in Combined Stress Testing at <strong>UBS</strong> in Zurich, leading analytics for the Lombard &amp; Retail Pod and engineering production GenAI workflows with <strong>LangGraph</strong>, <strong>Microsoft Foundry</strong>, and <strong>Azure OpenAI</strong>.</p>
+      <p>Trained in Mechanical Engineering at <strong>NTUA</strong> (M.Eng.) and Management, Technology &amp; Economics at <strong>ETH Z&uuml;rich</strong> (M.Sc.), I have spent the last several years across Investment Banking, Personal &amp; Corporate, and Global Wealth Management turning large-scale data, ML/DL models, and Python/R pipelines into deployed analytical products.</p>
+    </div>
 
-In the Portfolio section, I'll be showcasing projects touching upon different areas and uses of AI, aiming to present complete products, while in the Blog section I'll either walk through some projects or write about things I find interesting.
+    <div class="cta-group">
+      <a href="portfolio.html" class="btn btn-primary" role="button">Explore Portfolio &rarr;</a>
+      <a href="certifications.html" class="btn btn-outline-primary" role="button">View Certifications</a>
+      <a href="mailto:kpatelis@outlook.com" class="btn btn-outline-primary" role="button">Get in touch</a>
+    </div>
 
-When not at work or busy with other data-related projects, I enjoy watching movies and good animated shows, hiking, playing board games, and recently working on LEGO sets.
+    <p class="hero-note">Outside of work: hiking, cinema &amp; animated series, board games, and building LEGO sets.</p>
+  </div>
+</section>
 
-**Currently:** Associate Director — Quantitative Analyst & Product Owner at UBS, Zurich.
+<section class="focus-section" aria-label="Core focus areas">
+  <div class="focus-grid">
+    <div class="focus-card">
+      <div class="focus-card-icon" aria-hidden="true"><i class="bi bi-robot"></i></div>
+      <h3>Agentic GenAI</h3>
+      <p>Production multi-agent workflows, hybrid RAG pipelines, tool calling, and structured evaluation.</p>
+      <div class="focus-card-stack">LangGraph &middot; Microsoft Foundry &middot; Azure OpenAI</div>
+    </div>
 
-::: {.my-focus}
-### My Focus
+    <div class="focus-card">
+      <div class="focus-card-icon" aria-hidden="true"><i class="bi bi-database-fill"></i></div>
+      <h3>Data &amp; ML Engineering</h3>
+      <p>High-throughput analytical pipelines, predictive modeling, and containerized ML APIs.</p>
+      <div class="focus-card-stack">Polars &middot; Scikit-Learn &middot; PySpark &middot; FastAPI</div>
+    </div>
 
--   <i class="bi bi-robot"></i> **Agentic GenAI** (LangGraph, Microsoft Foundry, Azure OpenAI)
--   <i class="bi bi-database-fill"></i> **Data & ML Engineering** (Polars, Scikit-Learn, Databricks/PySpark, FastAPI)
--   <i class="bi bi-graph-up-arrow"></i> **Quantitative Risk Modelling** (Stress Testing, Scenario Analysis)
-:::
+    <div class="focus-card">
+      <div class="focus-card-icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></div>
+      <h3>Quantitative Risk</h3>
+      <p>Enterprise stress testing, scenario analysis, and portfolio risk analytics across banking divisions.</p>
+      <div class="focus-card-stack">Combined Stress Testing &middot; Scenario Analysis</div>
+    </div>
+  </div>
+</section>
 
-[Explore my Portfolio](portfolio.qmd){.btn .btn-primary role="button"}   [Get in touch](mailto:kpatelis@outlook.com){.btn .btn-outline-primary role="button"}
+<div class="credibility-strip" aria-label="Credentials summary">
+  <span><strong>UBS</strong> &middot; Associate Director &amp; Product Owner</span>
+  <span class="credibility-sep" aria-hidden="true">|</span>
+  <span><strong>ETH Z&uuml;rich</strong> &middot; M.Sc.</span>
+  <span class="credibility-sep" aria-hidden="true">|</span>
+  <span><strong>NTUA</strong> &middot; M.Eng.</span>
+  <span class="credibility-sep" aria-hidden="true">|</span>
+  <span><strong>16</strong> Technical Certifications</span>
+</div>
+
+<section class="home-featured" aria-label="Selected work">
+  <div class="section-header-row">
+    <h2>Selected Work</h2>
+    <a href="portfolio.html" class="section-header-link">All projects &rarr;</a>
+  </div>
+
+  <div class="featured-grid">
+    <a href="projects/gaia-benchmark-agent/index.html" class="featured-card">
+      <div>
+        <div class="featured-tag">Featured Project &middot; May 2026</div>
+        <h3>GAIA Benchmark Agent</h3>
+        <p>A LangGraph multi-modal reasoning agent combining hybrid Supabase + BM25 retrieval, 24 tools, and a constrained answer formatter.</p>
+      </div>
+      <span class="featured-cta">Read write-up &rarr;</span>
+    </a>
+
+    <a href="certifications.html" class="featured-card">
+      <div>
+        <div class="featured-tag">Credentials &middot; 16 Verified</div>
+        <h3>Cloud, Agentic AI &amp; Risk</h3>
+        <p>Microsoft Certified Expert &amp; Associate credentials across Agentic AI, Azure AI, MLOps, DeepLearning.AI, INRIA, and Swiss Risk Association.</p>
+      </div>
+      <span class="featured-cta">Browse certifications &rarr;</span>
+    </a>
+
+    <a href="posts/classification-modeling-workflow-using-tidymodels/index.html" class="featured-card">
+      <div>
+        <div class="featured-tag">Technical Writing &middot; Blog</div>
+        <h3>Classification with tidymodels</h3>
+        <p>End-to-end R classification workflow covering preprocessing recipes, hyperparameter tuning, and stacked ensembles.</p>
+      </div>
+      <span class="featured-cta">Read article &rarr;</span>
+    </a>
+  </div>
+</section>
+```

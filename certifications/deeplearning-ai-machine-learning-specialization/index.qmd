@@ -4,7 +4,8 @@ description: "Foundational machine learning from Andrew Ng and Stanford Online â
 issuer: "DeepLearning.AI Â· Stanford Online"
 date: "2022-09-19"
 image: "badge.svg"
-categories: [ML, scikit-learn, Regression, Classification, Clustering]
+image-alt: "Machine Learning Specialization badge"
+categories: [Machine Learning]
 skills:
   - "Linear Regression"
   - "Logistic Regression"

@@ -8,13 +8,17 @@ project:
 website:
   title: "Konstantinos Patelis"
   site-url: "https://www.kpatelis.com/"
-  description: "Personal site of Konstantinos Patelis — a quantitative analyst writing about machine learning, GenAI, and data products in finance."
+  description: "Personal site of Konstantinos Patelis — quantitative analyst & Product Owner at UBS writing about agentic AI, machine learning, and risk analytics."
   image: assets/profile.png
   image-alt: "Headshot of Konstantinos Patelis"
+  favicon: "assets/favicon.svg"
   search:
     location: navbar
     type: overlay
   navbar:
+    logo: "assets/favicon.svg"
+    logo-alt: "KP monogram"
+    pinned: true
     right:
       - text: "Home"
         href: index.qmd
@@ -26,8 +30,13 @@ website:
         href: blog.qmd
       - icon: github
         href: https://github.com/patelis
-      - icon: twitter
-        href: https://twitter.com/k_patelis
+        aria-label: GitHub
+      - icon: linkedin
+        href: https://www.linkedin.com/in/kospatelis/
+        aria-label: LinkedIn
+      - icon: rss
+        href: blog.xml
+        aria-label: Blog RSS feed
   open-graph: true
   twitter-card:
     creator: "@k_patelis"
@@ -45,15 +54,18 @@ website:
       - icon: github
         href: "https://github.com/patelis"
         aria-label: GitHub
+      - icon: twitter-x
+        href: "https://twitter.com/k_patelis"
+        aria-label: X (Twitter)
     right: "Built with [Quarto](https://quarto.org) · Hosted on [Netlify](https://www.netlify.com/) · [Source](https://github.com/patelis/quarto_blog)"
-  favicon: "assets/favicon.png"
 format:
   html:
     respect-user-color-scheme: true
-    theme: 
-      light: cosmo
-      dark: darkly
+    theme:
+      light: [cosmo, theme-light.scss]
+      dark: [darkly, theme-dark.scss]
     css: styles.css
+    include-in-header:
+      - _includes/fonts.html
 
 editor: visual
-

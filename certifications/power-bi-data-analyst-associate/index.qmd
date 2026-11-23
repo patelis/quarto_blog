@@ -4,7 +4,8 @@ description: "Power BI from data model to publish — Power Query ETL, DAX measu
 issuer: "Microsoft"
 date: "2025-07-01"
 image: "badge.svg"
-categories: [Microsoft, Data, Analytics, PowerBI]
+image-alt: "Microsoft Certified: Power BI Data Analyst Associate (PL-300) badge"
+categories: [Azure, Data]
 skills:
   - "Power BI Desktop"
   - "Power Query (M)"

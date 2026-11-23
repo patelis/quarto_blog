@@ -4,7 +4,8 @@ description: "Mathematical foundations for machine learning — linear algebra, 
 issuer: "DeepLearning.AI"
 date: "2025-01-07"
 image: "badge.svg"
-categories: [ML, Math]
+image-alt: "Mathematics for Machine Learning and Data Science Specialization badge"
+categories: [Machine Learning]
 skills:
   - "Linear Algebra"
   - "Vectors & Matrices"

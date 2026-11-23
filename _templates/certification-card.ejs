@@ -1,44 +1,50 @@
 ```{=html}
-<div class="list grid quarto-listing-cols-3">
+<div class="list cert-grid">
 <% for (const item of items) { %>
-  <div class="g-col-1">
-    <div class="quarto-grid-item card h-100">
-      <% if (item.image) { %>
-        <a href="<%= item.path %>" class="no-external">
-          <img src="<%= item.image %>" class="thumbnail-image card-img-top certification-badge" alt="<%= item.title %> badge" />
-        </a>
-      <% } %>
-      <div class="card-body post-contents">
-        <h5 class="card-title listing-title">
-          <a href="<%= item.path %>" class="no-external"><%= item.title %></a>
-        </h5>
+  <article class="cert-card" <%= metadataAttrs(item) %>>
+    <% if (item.image) { %>
+      <a href="<%= item.path %>" class="cert-badge-stage no-external" aria-label="View <%= item.title %> details">
+        <img src="<%= item.image %>" class="cert-badge-img" alt="<%= item.title %> badge" loading="lazy" />
+      </a>
+    <% } %>
 
-        <% if (item.issuer) { %>
-          <div class="card-text listing-subtitle certification-issuer"><%= item.issuer %></div>
-        <% } %>
-
-        <% if (item.date) { %>
-          <div class="card-text listing-date"><%= item.date %></div>
-        <% } %>
-
-        <% if (item.skills && item.skills.length) { %>
-          <div class="certification-skills" aria-label="Skills covered">
-            <% item.skills.forEach(function(s) { %>
-              <span class="skill-chip"><%= s %></span>
-            <% }); %>
-          </div>
-        <% } %>
-
-        <% if (item.categories) { %>
-          <div class="listing-categories">
-            <% item.categories.forEach(function(c) { %>
-              <div class="listing-category" onclick="window.quartoListingCategory('<%= c %>'); return false;"><%= c %></div>
-            <% }); %>
-          </div>
-        <% } %>
+    <div class="cert-body">
+      <div class="cert-meta">
+        <% if (item.issuer) { %><span class="listing-issuer"><%= item.issuer %></span><% } %>
+        <% if (item.issuer && item.date) { %> &middot; <% } %>
+        <% if (item.date) { %><span class="listing-date"><%= item.date %></span><% } %>
       </div>
+
+      <h2 class="cert-title listing-title">
+        <a href="<%= item.path %>" class="no-external"><%= item.title %></a>
+      </h2>
+
+      <% if (item.skills && item.skills.length) {
+           const maxChips = 4;
+           const visibleSkills = item.skills.slice(0, maxChips);
+           const hiddenSkills = item.skills.slice(maxChips);
+      %>
+        <div class="cert-skills listing-skills" aria-label="Key skills covered">
+          <% visibleSkills.forEach(function(s) { %>
+            <span class="skill-chip"><%= s %></span>
+          <% }); %>
+          <% if (hiddenSkills.length > 0) { %>
+            <span class="skill-chip skill-chip-more" title="<%= hiddenSkills.join(', ') %>">+<%= hiddenSkills.length %></span>
+            <span class="visually-hidden"><%= hiddenSkills.join(' ') %></span>
+          <% } %>
+        </div>
+      <% } %>
     </div>
-  </div>
+
+    <div class="cert-footer">
+      <% if (item.pdf) { %>
+        <a href="<%= item.pdf %>" class="no-external" target="_blank" rel="noopener" aria-label="Open PDF certificate for <%= item.title %>">PDF &#8599;</a>
+      <% } else { %>
+        <span></span>
+      <% } %>
+      <a href="<%= item.path %>" class="no-external">Details &rarr;</a>
+    </div>
+  </article>
 <% } %>
 </div>
 ```

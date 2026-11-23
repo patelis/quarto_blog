@@ -3,11 +3,22 @@ title: "GAIA Benchmark Agent"
 author: "Konstantinos Patelis"
 date: "2026-05-18"
 categories: [Agents, LLM, LangGraph, RAG, Tool-Calling]
-image: "agent_graph_auto.png"
+image: "cover.svg"
+image-alt: "Architecture schematic of the GAIA Benchmark Agent showing File Loader, Hybrid RAG, ModernBERT Reranker, Processor LLM with 24-tool loop, and constrained JSON Formatter."
 description: "A LangGraph-orchestrated multi-modal agent built for the GAIA reasoning benchmark — hybrid retrieval, vision/audio tools, and a two-stage answer formatter."
 ---
 
-[**Source on GitHub →**](https://github.com/patelis/gaia){.btn .btn-primary}
+::: {.project-snapshot}
+::: {.project-snapshot-meta}
+<span><strong>Stack:</strong> LangGraph &middot; Qwen3-32B &middot; Supabase &middot; BM25</span>
+<span><strong>Context:</strong> Hugging Face AI Agents Course Capstone</span>
+:::
+
+::: {.cta-group style="margin-top: 0;"}
+[**Source on GitHub →**](https://github.com/patelis/gaia){.btn .btn-primary target="_blank" rel="noopener"}
+[Course Certificate](/certifications/huggingface-agents-course/index.html){.btn .btn-outline-primary}
+:::
+:::
 
 [GAIA](https://huggingface.co/papers/2311.12983) is a benchmark designed to be difficult for autonomous agents: each question is conceptually simple for a careful human, but demands multi-step reasoning, the right tool at the right moment, and tolerance for inputs that arrive as PDFs, spreadsheets, audio clips, images, or arbitrary web pages. I built this project as the Unit 4 capstone of [Hugging Face's AI Agents Course](https://huggingface.co/learn/agents-course/), a self-contained agent that ingests a GAIA task, decides what it needs, fetches files, reasons over them with the appropriate tools, and emits an answer in the exact string form GAIA's grader expects.
 

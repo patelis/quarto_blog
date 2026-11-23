@@ -4,7 +4,8 @@ description: "Architecting end-to-end agentic AI solutions for business — Clou
 issuer: "Microsoft"
 date: "2026-07-16"
 image: "badge.svg"
-categories: [Cloud, Azure, AI, Agents]
+image-alt: "Microsoft Certified: Agentic AI Business Solutions Architect (AB-100) badge"
+categories: [Agentic AI, Azure]
 skills:
   - "Cloud Adoption Framework (CAF)"
   - "Well-Architected Framework (WAF)"

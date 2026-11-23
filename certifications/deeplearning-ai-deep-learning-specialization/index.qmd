@@ -4,7 +4,8 @@ description: "Andrew Ng's five-course deep learning specialization — neural ne
 issuer: "DeepLearning.AI"
 date: "2022-11-13"
 image: "badge.svg"
-categories: [ML, Deep Learning, Neural Nets, CNN, ResNet, RNN, GRU, LSTM, Transformers]
+image-alt: "Deep Learning Specialization badge"
+categories: [Machine Learning]
 skills:
   - "Neural Networks"
   - "Backpropagation"

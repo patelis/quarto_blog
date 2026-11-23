@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="GAIA Benchmark Agent LangGraph architecture schematic">
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#283244" />
+    </pattern>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#6EA8FE" />
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#F59E0B" />
+    </marker>
+  </defs>
+
+  <rect width="800" height="450" fill="#131B28" />
+  <rect width="800" height="450" fill="url(#dots)" opacity="0.65" />
+
+  <!-- Subtle eyebrow -->
+  <circle cx="48" cy="48" r="4.5" fill="#F59E0B" />
+  <text x="64" y="53" fill="#9BA6B8" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13" font-weight="600" letter-spacing="1.4">LANGGRAPH MULTI-MODAL AGENT · 6-NODE STATE MACHINE</text>
+
+  <!-- Main horizontal pipeline nodes -->
+  <!-- Node 1: File Loader -->
+  <rect x="44" y="168" width="132" height="76" rx="10" fill="#1B2536" stroke="#3B4B66" stroke-width="1.5" />
+  <text x="110" y="201" text-anchor="middle" fill="#E6EAF0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">File Loader</text>
+  <text x="110" y="222" text-anchor="middle" fill="#9BA6B8" font-family="JetBrains Mono, monospace" font-size="11">GAIA Assets</text>
+
+  <!-- Node 2: Hybrid RAG -->
+  <rect x="218" y="168" width="146" height="76" rx="10" fill="#1B2536" stroke="#6EA8FE" stroke-width="1.75" />
+  <text x="291" y="201" text-anchor="middle" fill="#E6EAF0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">Hybrid RAG</text>
+  <text x="291" y="222" text-anchor="middle" fill="#9BA6B8" font-family="JetBrains Mono, monospace" font-size="11">Vector + BM25 + RRF</text>
+
+  <!-- Node 3: Processor -->
+  <rect x="408" y="168" width="166" height="76" rx="10" fill="#1D3561" stroke="#6EA8FE" stroke-width="2" />
+  <text x="491" y="201" text-anchor="middle" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700">Processor LLM</text>
+  <text x="491" y="222" text-anchor="middle" fill="#BFD9FE" font-family="JetBrains Mono, monospace" font-size="11">Qwen3-32B + Few-Shot</text>
+
+  <!-- Node 4: Formatter -->
+  <rect x="618" y="168" width="138" height="76" rx="10" fill="#1B2536" stroke="#F59E0B" stroke-width="1.75" />
+  <text x="687" y="201" text-anchor="middle" fill="#E6EAF0" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">Formatter</text>
+  <text x="687" y="222" text-anchor="middle" fill="#FCD34D" font-family="JetBrains Mono, monospace" font-size="11">Exact-Match JSON</text>
+
+  <!-- Tool Loop Node below Processor -->
+  <rect x="378" y="302" width="226" height="68" rx="10" fill="#1B2536" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="5 4" />
+  <text x="491" y="332" text-anchor="middle" fill="#E6EAF0" font-family="Inter, system-ui, sans-serif" font-size="13.5" font-weight="600">24 Tools &amp; File Dispatcher</text>
+  <text x="491" y="352" text-anchor="middle" fill="#9BA6B8" font-family="JetBrains Mono, monospace" font-size="11">Web · PDF/Office · VLM · Whisper</text>
+
+  <!-- Reranker Pill above Hybrid RAG -> Processor -->
+  <rect x="234" y="96" width="114" height="34" rx="17" fill="#1C2534" stroke="#3B4B66" stroke-width="1.25" />
+  <text x="291" y="117" text-anchor="middle" fill="#BFD9FE" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">ModernBERT</text>
+
+  <!-- Arrows -->
+  <line x1="176" y1="206" x2="214" y2="206" stroke="#6EA8FE" stroke-width="2" marker-end="url(#arrow-blue)" />
+  <line x1="364" y1="206" x2="404" y2="206" stroke="#6EA8FE" stroke-width="2" marker-end="url(#arrow-blue)" />
+  <line x1="574" y1="206" x2="614" y2="206" stroke="#6EA8FE" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+  <!-- Reranker connection -->
+  <line x1="291" y1="168" x2="291" y2="134" stroke="#6EA8FE" stroke-width="1.5" stroke-dasharray="4 3" />
+
+  <!-- Bidirectional Processor <-> Tools loop -->
+  <path d="M 465 244 L 465 298" stroke="#F59E0B" stroke-width="2" fill="none" marker-end="url(#arrow-amber)" />
+  <path d="M 517 302 L 517 248" stroke="#F59E0B" stroke-width="2" fill="none" marker-end="url(#arrow-amber)" />
+
+  <!-- Footer legend -->
+  <text x="48" y="416" fill="#9BA6B8" font-family="JetBrains Mono, monospace" font-size="11.5">Supabase · bm25s · Qwen3-32B · Qwen3-VL · Whisper-large-v3</text>
+</svg>

@@ -4,7 +4,8 @@ description: "Designing and shipping AI applications on Azure — OpenAI and AI 
 issuer: "Microsoft"
 date: "2026-03-27"
 image: "badge.svg"
-categories: [Cloud, Azure, AI, ML]
+image-alt: "Microsoft Certified: Azure AI Engineer Associate (AI-102) badge"
+categories: [Agentic AI, Azure]
 skills:
   - "Azure OpenAI"
   - "Azure AI Foundry"

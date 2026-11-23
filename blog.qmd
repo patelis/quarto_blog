@@ -1,15 +1,17 @@
 ---
 title: "Blog"
-description: "Notes and write-ups on data science, tidymodels, and GenAI projects."
+description: "Technical notes and walkthroughs on machine learning, data science, and GenAI engineering."
 listing:
   contents: posts
   sort: "date desc"
-  type: grid
+  type: default
   categories: true
-  sort-ui: true
-  filter-ui: true
+  sort-ui: false
+  filter-ui: false
+  fields: [image, date, title, description, categories, reading-time]
+  image-align: left
   feed:
-    type: full
+    type: partial
     title: "Konstantinos Patelis — Blog"
 page-layout: full
 title-block-banner: false

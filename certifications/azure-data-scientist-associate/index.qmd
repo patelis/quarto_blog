@@ -4,7 +4,8 @@ description: "End-to-end machine learning on Azure ML — building, tuning, and 
 issuer: "Microsoft"
 date: "2025-12-04"
 image: "badge.svg"
-categories: [Cloud, Azure, ML]
+image-alt: "Microsoft Certified: Azure Data Scientist Associate (DP-100) badge"
+categories: [Azure, Machine Learning]
 skills:
   - "Azure Machine Learning"
   - "Python"

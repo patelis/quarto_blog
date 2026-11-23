@@ -71,3 +71,5 @@ rsconnect/
 # Private CV drafts (not for publication)
 cv/
 
+
+**/*.quarto_ipynb

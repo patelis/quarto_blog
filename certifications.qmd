@@ -1,11 +1,15 @@
 ---
 title: "Certifications"
-description: "Professional certifications, the skills they cover, and downloadable proof."
+description: "16 verified credentials across Agentic AI, Azure cloud architecture, machine learning, MLOps, and financial risk."
+image: assets/profile.png
+image-alt: "Konstantinos Patelis — Technical Certifications"
 listing:
   contents: "certifications/*/index.qmd"
   type: grid
   sort: "date desc"
-  categories: false
+  categories: true
+  filter-ui: [title, issuer, skills, date]
+  sort-ui: false
   template: _templates/certification-card.ejs
   fields: [image, title, issuer, date, categories, skills, pdf]
 page-layout: full

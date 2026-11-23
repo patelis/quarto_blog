@@ -4,7 +4,8 @@ description: "Foundational Azure AI — machine learning, computer vision, NLP, 
 issuer: "Microsoft"
 date: "2025-10-23"
 image: "badge.svg"
-categories: [Cloud, Azure, AI]
+image-alt: "Microsoft Certified: Azure AI Fundamentals (AI-900) badge"
+categories: [Agentic AI, Azure]
 skills:
   - "AI Workloads"
   - "Responsible AI"
@@ -18,7 +19,7 @@ pdf: "/documents/azure-ai-fundamentals_900.pdf"
 verify-url: "https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/8275C0878DDB0131?sharingId=7B60741AD788454F"
 ---
 
-[Download certificate (PDF)](/documents/azure-ai-fundamentals.pdf){.btn .btn-primary target="_blank" rel="noopener"} [Verify](https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/8275C0878DDB0131?sharingId=7B60741AD788454F){target="_blank" rel="noopener"}
+[Download certificate (PDF)](/documents/azure-ai-fundamentals_900.pdf){.btn .btn-primary target="_blank" rel="noopener"} [Verify](https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/8275C0878DDB0131?sharingId=7B60741AD788454F){target="_blank" rel="noopener"}
 
 ## Skills covered
 

@@ -4,7 +4,8 @@ description: "Building and deploying AI apps and agents on Azure — Azure AI Fo
 issuer: "Microsoft"
 date: "2026-06-23"
 image: "badge.svg"
-categories: [Cloud, Azure, AI, ML]
+image-alt: "Microsoft Certified: Azure AI Apps and Agents Developer Associate (AI-103) badge"
+categories: [Agentic AI, Azure]
 skills:
   - "Azure AI Foundry"
   - "Azure OpenAI"
