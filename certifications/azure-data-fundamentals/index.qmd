@@ -1,0 +1,36 @@
+---
+title: "Microsoft Certified: Azure Data Fundamentals (DP-900)"
+description: "Core data concepts on Azure — relational and non-relational data, data services, and analytics workloads across Azure SQL, Cosmos DB, Azure Storage, and Microsoft Fabric."
+issuer: "Microsoft"
+date: "2026-11-19"
+image: "badge.svg"
+image-alt: "Microsoft Certified: Azure Data Fundamentals (DP-900) badge"
+categories: [Azure, Data]
+skills:
+  - "Data Concepts"
+  - "Relational Data"
+  - "SQL"
+  - "Azure SQL"
+  - "Non-relational Data"
+  - "Azure Cosmos DB"
+  - "Azure Storage"
+  - "Data Analytics"
+  - "Microsoft Fabric"
+  - "Power BI"
+pdf: "/documents/azure-data-fundamentals.pdf"
+verify-url: "https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/376B284EAF00766D?sharingId=7B60741AD788454F"
+---
+
+[Download certificate (PDF)](/documents/azure-data-fundamentals.pdf){.btn .btn-primary target="_blank" rel="noopener"} [Verify](https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/376B284EAF00766D?sharingId=7B60741AD788454F){target="_blank" rel="noopener"}
+
+## Skills covered
+
+-   Describing **core data concepts** — structured, semi-structured, and unstructured data; file formats and databases; transactional (OLTP) and analytical (OLAP) workloads; and data roles
+-   Working with **relational data** on Azure — normalization, **SQL** statements, and database objects, and the Azure SQL family (Azure SQL Database, Managed Instance, SQL Server on VMs) plus open-source databases on Azure
+-   Working with **non-relational data** on Azure — Azure Blob, File, and Table storage, and **Azure Cosmos DB** with its supported APIs
+-   Describing **analytics workloads** — large-scale data ingestion and processing, data warehouses and lakehouses, real-time analytics, and **Microsoft Fabric** and Azure Databricks
+-   **Data visualization** with Power BI — data models, and choosing appropriate visualizations
+
+## Issued
+
+Microsoft — 2026-11-19

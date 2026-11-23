@@ -1,0 +1,38 @@
+---
+title: "Microsoft Certified: Azure Fundamentals (AZ-900)"
+description: "Foundational cloud concepts and Azure: core architecture, compute, networking, storage, identity and security, governance, cost management, and monitoring."
+issuer: "Microsoft"
+date: "2026-10-29"
+image: "badge.svg"
+image-alt: "Microsoft Certified: Azure Fundamentals (AZ-900) badge"
+categories: [Azure]
+skills:
+  - "Cloud Concepts"
+  - "IaaS / PaaS / SaaS"
+  - "Azure Architecture"
+  - "Compute"
+  - "Networking"
+  - "Storage"
+  - "Microsoft Entra ID"
+  - "Governance"
+  - "Cost Management"
+pdf: "/documents/azure-fundamentals.pdf"
+verify-url: "https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/7C6F7F50DA300E9D?sharingId=7B60741AD788454F"
+---
+
+[Download certificate (PDF)](/documents/azure-fundamentals.pdf){.btn .btn-primary target="_blank" rel="noopener"} [Verify](https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/7C6F7F50DA300E9D?sharingId=7B60741AD788454F){target="_blank" rel="noopener"}
+
+## Skills covered
+
+- Describing **cloud concepts**: the shared responsibility model, public/private/hybrid clouds, consumption-based pricing, and the benefits of high availability, scalability, reliability, and security
+- Describing cloud **service types**: IaaS, PaaS, and SaaS, and when to use each
+- Describing core **Azure architecture**: regions, region pairs, availability zones, resource groups, subscriptions, and management groups
+- Describing Azure **compute and networking**: virtual machines, containers, Azure Functions, App Service, virtual networks, VPN Gateway, ExpressRoute, and DNS
+- Describing Azure **storage**: storage accounts, redundancy options, storage tiers, and data migration tools
+- Describing **identity, access, and security**: Microsoft Entra ID, authentication methods, conditional access, RBAC, Zero Trust, and defense in depth
+- Describing **cost management**: pricing and TCO calculators, factors that affect cost, and tags
+- Describing **governance, compliance, and monitoring**: Azure Policy, resource locks, Microsoft Purview, Azure Arc, ARM templates, Azure Advisor, Service Health, and Azure Monitor
+
+## Issued
+
+Microsoft - 2026-10-29

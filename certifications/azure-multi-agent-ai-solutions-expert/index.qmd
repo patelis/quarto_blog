@@ -1,0 +1,43 @@
+---
+title: "Microsoft Certified: Multi-Agent AI Solutions Expert (AI-500)"
+description: "Architecting, building, and operating production-grade multi-agent AI systems on Azure — orchestration patterns, agent memory and RAG, MCP/A2A tool ecosystems, evaluation and observability in Microsoft Foundry, guardrails, and secure CI/CD deployment."
+issuer: "Microsoft"
+date: "2026-10-22"
+image: "badge.svg"
+image-alt: "Microsoft Certified: Multi-Agent AI Solutions Expert (AI-500) badge"
+categories: [Agentic AI, Azure]
+skills:
+  - "Multi-agent Orchestration"
+  - "Microsoft Foundry"
+  - "Microsoft Agent Framework"
+  - "LangGraph"
+  - "Model Context Protocol (MCP)"
+  - "Agent-to-Agent (A2A)"
+  - "RAG"
+  - "Agent Memory"
+  - "Prompt Engineering"
+  - "LLM Evaluation"
+  - "Observability"
+  - "Guardrails"
+  - "Zero Trust"
+  - "CI/CD"
+pdf: "/documents/azure-multi-agent-ai-solutions-expert.pdf"
+verify-url: "https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/9864455BC57F40EA?sharingId=7B60741AD788454F"
+---
+
+[Download certificate (PDF)](/documents/azure-multi-agent-ai-solutions-expert.pdf){.btn .btn-primary target="_blank" rel="noopener"} [Verify](https://learn.microsoft.com/api/credentials/share/en-us/KonstantinosPatelis-6424/9864455BC57F40EA?sharingId=7B60741AD788454F){target="_blank" rel="noopener"}
+
+## Skills covered
+
+- **Architecting multi-agent solutions**: decomposing goals into workflows, agents, and tools; designing subagents, control loops, and human-in-the-loop steps; defining agent personas, scopes, autonomy, and tool permissions; designing short- and long-term memory; and matching tasks to model families
+- Specifying the **technology stack**: agent-to-agent, agent-to-tool, and agent-to-knowledge routing; **Zero Trust** components; multi-tier state persistence; and observability through trace correlation, reasoning logs, and replay
+- **Advanced prompt engineering** and context management: dynamic context injection, defensive guidelines, prompt lifecycle, context compaction, and fine-tuning strategy
+- **Agent memory and knowledge**: memory security and session management, multi-agent **RAG** (chunking, embedding quality, retrieval precision), and knowledge integration with search and MCP sources
+- **Tool ecosystems**: function calling, **MCP** servers and clients built on Azure Functions, Logic Apps, and API Management, and tool error handling, fallbacks, and result validation
+- **Orchestration**: hub-and-spoke, sequential, parallel, peer-to-peer, and orchestrator–subagent patterns; **A2A** and MCP integration; caching, scaling, and batching; building with **Microsoft Agent Framework**, LangChain, LangGraph, and Hugging Face Transformers
+- **Evaluating, optimizing, and monitoring**: human review and automated evaluations in **Microsoft Foundry**, LLM-as-a-judge and synthetic data, context-window failure modes, token and cost monitoring, and SLA tracking
+- **Securing, governing, and deploying**: identity-based access, RBAC, OAuth 2.0 and on-behalf-of flows, secrets in Azure Key Vault, AI red teaming, input/tool/output **guardrails**, and blue/green and canary releases through CI/CD and infrastructure-as-code
+
+## Issued
+
+Microsoft — 2026-10-22
