@@ -25,14 +25,14 @@ include-in-header:
   <div class="hero-copy-col">
     <div class="hero-eyebrow">
       <span class="hero-eyebrow-dot" aria-hidden="true"></span>
-      <span>Zurich &middot; Quantitative Risk &amp; Agentic AI</span>
+      <span>Zurich &middot; Data Science &amp; AI Engineering</span>
     </div>
 
-    <h1 class="hero-headline">Building production agentic AI with the rigor of Swiss quantitative finance.</h1>
+    <h1 class="hero-headline">Building reliable AI agents using Microsoft technologies and Azure OpenAI.</h1>
 
     <div class="hero-bio">
-      <p>I am an <strong>Associate Director &amp; Product Owner</strong> in Combined Stress Testing at <strong>UBS</strong> in Zurich, leading analytics for the Lombard &amp; Retail Pod and engineering production GenAI workflows with <strong>LangGraph</strong>, <strong>Microsoft Foundry</strong>, and <strong>Azure OpenAI</strong>.</p>
-      <p>Trained in Mechanical Engineering at <strong>NTUA</strong> (M.Eng.) and Management, Technology &amp; Economics at <strong>ETH Z&uuml;rich</strong> (M.Sc.), I have spent the last several years across Investment Banking, Personal &amp; Corporate, and Global Wealth Management turning large-scale data, ML/DL models, and Python/R pipelines into deployed analytical products.</p>
+      <p>I am an <strong>Associate Director </strong> working in the area of Combined Stress Testing, focused on engineering GenAI and automation solutions using <strong>LangGraph</strong>, <strong>Microsoft Foundry</strong>, and <strong>Azure OpenAI</strong>. Previously led credit risk stress analytics for Lombard &amp; Retail (Mortgages, Credit Cards).</p>
+      <p>Studied Mechanical Engineering at <strong>NTUA</strong> (M.Eng.) and Management, Technology &amp; Economics at <strong>ETH Z&uuml;rich</strong> (M.Sc.), I have spent the last several years working on models across Investment Banking, Personal &amp; Corporate, and Global Wealth Management turning large-scale data, ML models, and Python/R pipelines into analytical products.</p>
     </div>
 
     <div class="cta-group">
@@ -41,7 +41,7 @@ include-in-header:
       <a href="mailto:kpatelis@outlook.com" class="btn btn-outline-primary" role="button">Get in touch</a>
     </div>
 
-    <p class="hero-note">Outside of work: hiking, cinema &amp; animated series, board games, and building LEGO sets.</p>
+    <p class="hero-note">Outside of work: reading, cinema &amp; animated series, board games, and building LEGO sets.</p>
   </div>
 </section>
 
@@ -71,7 +71,7 @@ include-in-header:
 </section>
 
 <div class="credibility-strip" aria-label="Credentials summary">
-  <span><strong>UBS</strong> &middot; Associate Director &amp; Product Owner</span>
+  <span><strong>UBS</strong> &middot; Associate Director</span>
   <span class="credibility-sep" aria-hidden="true">|</span>
   <span><strong>ETH Z&uuml;rich</strong> &middot; M.Sc.</span>
   <span class="credibility-sep" aria-hidden="true">|</span>
