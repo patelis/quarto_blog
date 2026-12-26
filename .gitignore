@@ -71,5 +71,7 @@ rsconnect/
 # Private CV drafts (not for publication)
 cv/
 
+# Local cached datasets for blog posts
+posts/*/data/*.csv
 
 **/*.quarto_ipynb
