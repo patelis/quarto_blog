@@ -53,6 +53,19 @@ h3 {
   line-height: 1.7;
 }
 
+/* Justified prose alignment for long-form article paragraphs and list items
+   (scoped via direct children so tables, code blocks, callouts, and listing cards are untouched) */
+.page-layout-article #quarto-document-content > p,
+.page-layout-article section > p,
+.page-layout-article #quarto-document-content > ul > li,
+.page-layout-article #quarto-document-content > ol > li,
+.page-layout-article section > ul > li,
+.page-layout-article section > ol > li {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
+
 /* --- Accessibility: Global Focus Ring & Reduced Motion --- */
 :focus-visible {
   outline: 2px solid var(--accent);

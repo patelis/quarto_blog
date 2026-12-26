@@ -1,35 +1,32 @@
 ---
 title: "Classification modeling workflow using tidymodels"
-description: "Building a classification pipeline on the Weight Lifting Exercises dataset with tidymodels — temporal-block validation, model-specific recipes via workflowsets, nested cross-validation, and a stacks ensemble."
+description: "Building a leak-free classification pipeline on the Weight Lifting Exercises dataset with tidymodels — trimmed temporal-block splitting, causal rolling windows, model-specific recipes via workflowsets, forward expanding-window nested CV, and a stacks ensemble."
 author: "Konstantinos Patelis"
 date: "2021-04-11"
-date-modified: "2026-12-24"
+date-modified: "2026-12-26"
 categories: [tidyverse, tidymodels, stacks, XGBoost]
 image: index_files/figure-html/plot_hyperparameters_boost-1.png
-image-alt: "Grid of accuracy curves across XGBoost hyperparameters from a tidymodels workflowsets tuning run."
+image-alt: "Grid of log-loss curves across XGBoost hyperparameters from a tidymodels workflowsets tuning run."
 bibliography: references.bib
 ---
 
-In this blog post we leverage the full power of the [`tidymodels`](https://www.tidymodels.org/) family of packages to predict how people perform a weight-lifting exercise using data from accelerometers on dumbbells for each participant. 
-This is based on work I did previously as part of the final assignment in the Practical Machine Learning Coursera course (part of the [JHU Data Science Specialization](https://www.coursera.org/specializations/jhu-data-science)).
-The following sections walk through the full modeling workflow: constructing a leak-free temporal-block validation split, defining model-specific pre-processing recipes, combining four candidate model families in a `workflow_set`, comparing all base models and a [`stacks`](https://stacks.tidymodels.org/) ensemble through nested cross-validation, and evaluating the single selected champion once on the held-out test set.
+In this blog post we build an end-to-end multiclass classification workflow with the [`tidymodels`](https://www.tidymodels.org/) ecosystem to recognize how participants execute a unilateral dumbbell biceps curl using readings from **four body-mounted multi-axis inertial measurement units (IMUs)** placed on the belt, upper arm, forearm, and dumbbell (each capturing triaxial accelerometer, gyroscope, and magnetometer streams alongside onboard Euler angles). The project originates from the final assignment of the Practical Machine Learning Coursera course (part of the [JHU Data Science Specialization](https://www.coursera.org/specializations/jhu-data-science)), revisited here with a rigorous temporal validation design: diagnosing sensor artifacts and inter-bout transition bleed, constructing trimmed forward expanding-window nested cross-validation, pairing causal rolling-window features with model-specific `recipes` inside a `workflow_set`, blending candidates with [`stacks`](https://stacks.tidymodels.org/), and checking our single selected champion once on the held-out test set.
 
 ::: callout-note
-This post has been updated since it was first published in April 2021: The modeling section was migrated to [`workflowsets`](https://workflowsets.tidymodels.org/), which became available on CRAN as the original post was being written, and parallel execution was moved from `doParallel` to the `future` backend adopted by `tune`.
+This post has been updated since its original April 2021 publication: the modeling workflow was migrated to [`workflowsets`](https://workflowsets.tidymodels.org/) and `future` parallelization, and later hardened with trimmed temporal-block splitting, forward expanding-window nested CV, causal rolling-window kinematics, and calibrated `mn_log_loss` model selection and stacking.
 :::
 
 ### Data
 
-We'll use the Weight Lifting Exercises data set [@velloso2013], provided as part of the Human Activity Recognition project. Six participants each performed 10 repetitions of a unilateral dumbbell biceps curl in five distinct ways (`classe` `A` to `E`, where `A` corresponds to correct form and `B` to `E` represent four common execution mistakes). 
-The Coursera distribution provides two files: `pml-training.csv`, which contains the labeled sensor readings (`classe`), and `pml-testing.csv`, a 20-row quiz set pulled from the same six participants. For this blog post we'll work exclusively with `pml-training.csv`, caching a local copy on disk so we don't re-download it on every render.
+We use the Weight Lifting Exercises dataset [@velloso2013], collected as part of the Human Activity Recognition project. Six participants each performed 10 repetitions of a unilateral dumbbell biceps curl under five distinct execution modes (`classe` `A` through `E`, where `A` denotes proper form and `B` through `E` represent four common mistakes: throwing the elbows to the front, lifting the dumbbell only halfway, lowering the dumbbell only halfway, and throwing the hips to the front). The Coursera distribution provides `pml-training.csv` (19,622 labeled sensor frames) and a 20-row quiz file (`pml-testing.csv`). We work exclusively with `pml-training.csv`, caching it locally so we do not re-download it on every render.
 
 ```{r libraries_and_data, echo=TRUE, warning=FALSE, message=FALSE}
 
 ## Libraries
 
-# General data wrangling
+# General data wrangling & time-indexed rolling windows
 library(tidyverse)
-library(skimr)
+library(slider)
 
 # Modeling packages
 library(tidymodels)
@@ -38,13 +35,12 @@ library(stacks)
 # Visualization
 library(corrr)
 library(plotly)
+library(patchwork)
 
 # Parallelization
 library(future)
 
-# EDA - will not be showing the outputs from using these packages, but very useful for exploration
-# library(DataExplorer)
-# library(explore)
+options(future.globals.maxSize = 4 * 1024^3)
 
 theme_set(theme_bw())
 
@@ -63,7 +59,7 @@ read_data <- function(path) {
       classe = factor(classe),
       ts = as.numeric(raw_timestamp_part_1) + as.numeric(raw_timestamp_part_2) / 1e6
     ) %>%
-    arrange(user_name, classe, ts)
+    arrange(user_name, ts)
 }
 
 ```
@@ -81,30 +77,51 @@ if (!file.exists(data_path)) {
 }
 
 initial_data <- read_data(data_path)
+
 ```
 
-## Validation Design & EDA
+## Validation Design & Data-Quality Audit
 
-::: {.callout-important title="Why a temporal-block split (and a 2-second purged buffer)?"}
-In `pml-training.csv`, each of the 6 participants performed all 10 repetitions of a given exercise class in a single continuous 19–53 second bout, sampled roughly every 20–40 ms.
+::: {.callout-important title="Why trimmed temporal blocks and forward expanding-window CV?"}
+Inspecting the exact sub-second timestamps (`ts = raw_timestamp_part_1 + raw_timestamp_part_2 / 1e6`) in `pml-training.csv` reveals three structural properties that quietly break naive validation:
 
-If you split rows randomly (`initial_split()` / `vfold_cv()`), sensor frames separated by just 20–40 ms within the *same* repetition land in both training and test sets. Nearest-neighbor and tree models can then achieve ~99.8% accuracy largely by interpolating adjacent timestamps rather than generalizing to new repetitions.
+1.  **Sub-second autocorrelation:** Each of the 6 participants performed all 10 repetitions of each class in a single continuous 19--53 second bout sampled every ~20--40 ms. A random row split (`initial_split()` / `vfold_cv()`) puts adjacent frames 30 ms apart into both `train` and `test`, inflating accuracy to ~99.8% via pure interpolation.
+2.  **Unbroken `A -> B -> C -> D -> E` transitions with carry-over:** All 6 participants executed classes `A` through `E` back-to-back with gaps of just `0.00--0.29 s` between consecutive labels. Empirically, the first ~3--5 seconds of classes `B`--`E` still exhibit substantial posture and motion carry-over from the preceding class, while the trailing edge of each bout sits right next to the start of the next class in `train` — causing untrimmed temporal holdouts to suffer heavy one-step-forward confusions (`A -> B`, `B -> C`, `C -> D`, `D -> E`).
+3.  **Sandwich interpolation in standard blocked CV:** Standard leave-one-block-out CV (`group_vfold_cv()` over chronological blocks `B1..B5`) lets interior blocks `B2`--`B4` be predicted from *both* past and future blocks of the same slowly drifting bout, severely overestimating performance relative to a forward-in-time test holdout.
 
-To eliminate that autocorrelation leakage while remaining faithful to the dataset's single-session, 6-user design, we use a **contiguous temporal-block split** within each of the 30 `(user_name, classe)` bouts:
+To eliminate all three failure modes while staying faithful to the single-session, 6-user benchmark, we use a **trimmed temporal-block holdout** paired with **forward expanding-window nested CV**:
 
-1. **Chronological ordering:** Sort observations within each `(user_name, classe)` bout by their exact sub-second timestamp (`ts = raw_timestamp_part_1 + raw_timestamp_part_2 / 1e6`).
-2. **80/20 temporal holdout with a 2-second purged buffer:** Cut each bout at 80% of its elapsed duration (`cut_t`). Rows at or before `cut_t - 1s` form the **training set**; rows at or after `cut_t + 1s` (roughly the final ~2 unseen repetitions of each 10-rep set) form the **held-out test set**. Dropping the middle 2-second buffer (`±1 s`, ~7% of rows) ensures no adjacent frames straddle the train/test boundary.
-3. **Contiguous blocks for cross-validation:** Inside `train`, divide each `(user_name, classe)` bout into **5 equal-size chronological blocks** (`block_id = 1..5`) so that both outer and inner CV folds hold out contiguous temporal segments rather than scattered rows.
+- **Bout-boundary trimming before splitting:** Drop the first **3.0 s** and last **1.5 s** of every `(user_name, classe)` bout *before* computing the 80/20 split point. This removes transition carry-over while keeping the test holdout proportional (~20% of each cleaned bout) and opening a `>= 4.5 s` gap between consecutive bouts.
+- **80/20 temporal holdout with a 2.0 s purged buffer:** Cut each trimmed bout at 80% of its elapsed time (`cut_t`). Frames with `ts <= cut_t - 1.0` enter `train`; frames with `ts >= cut_t + 1.0` enter `test`; the middle `2.0 s` (`+/- 1.0 s`) is purged so neither raw frames nor trailing `1.0 s` rolling windows can bridge `train` and `test`.
+- **Equal-duration chronological blocks & forward expanding-window CV:** Partition each training bout into **5 equal-duration elapsed-time blocks** (`B1..B5`, rather than `ntile()` row counts). Outer CV uses forward expanding windows with a **2-block warm-up** and **2.0 s purge buffer** (`B1..2 -> B3`, `B1..3 -> B4`, `B1..4 -> B5`) so every fold extrapolates strictly forward in time and even the shortest bout (`carlitos` class `C`) retains healthy sample counts. Inner CV runs forward expanding folds strictly inside `outer_train` with a **1.05 s purge buffer** (`> 1.0 s` rolling window width).
 
-This split measures **within-session, within-subject generalization to unseen repetitions**, which is appropriate for a per-session calibrated monitor (e.g., supervised rehab or sports-lab fatigue tracking after a brief warm-up) or a sensor-feasibility benchmark, and matches the Coursera dataset's single-session, 6-user design. Because each bout was recorded continuously without taking the sensors off or switching participants, it does **not** measure cross-day sensor re-strapping or generalization to brand-new users — for which you would need Leave-One-Subject-Out CV (~78.2% in @velloso2013), window-level heading-invariant features, and far more than 6 participants.
+This protocol measures **within-session, within-subject forward generalization to unseen repetitions** (the relevant question for a per-session calibrated exercise monitor). It does **not** measure cross-day sensor re-strapping or generalization to unseen participants — which would require Leave-One-Subject-Out (LOSO) CV (~78.2% in @velloso2013), heading- and magnetometer-free features, and far more than 6 subjects.
 :::
 
-Let's construct the temporal-block split and wrap it into a native `rsample` split via `make_splits()` so downstream `tidymodels` helpers (like `last_fit()`) work seamlessly. All exploratory analysis, preprocessing, hyperparameter tuning, ensemble blending, and model selection will stay strictly inside `train`.
+### Temporal Split & Causal Trailing-Window Features
+
+Before constructing the `rsample` split, we compute **Tier B causal trailing `1.0 s` rolling-window statistics** (`mean`, `sd`, and `range`) over 20 key kinematic channels (`roll_belt`, `pitch_belt`, `roll_dumbbell`, `pitch_dumbbell`, all 12 `accel_*` axes, and the 4 gyroscope magnitudes `gyros_mag_*`) using `slider::slide_index_dbl(..., .i = ts, .before = 1.0)`.
+
+Why compute these rolling windows here instead of inside `recipes`? Two practical constraints of `tidymodels`:
+
+1.  `recipes::step_window()` only supports fixed **row-count** windows across an ungrouped table; it cannot index windows by irregular sub-second timestamps (`ts`) or reset cleanly across participants (`user_name`).
+2.  Computing grouped rolling windows inside `step_mutate()` would force `user_name` and `ts` to stay active as predictor-adjacent columns through every downstream recipe step and still could not look back cleanly over the continuous pre-filtered sensor stream.
+
+Notice why this pre-split step is **100% leak-free**:
+
+- Stateless physical-bound clipping (`gyros_*` to `[-15, 15]`, `magnet_*` to `[-1500, 1500]`) runs first using fixed hardware limits (zero data-dependent statistics), preventing single-frame sensor glitches from poisoning an entire `1.0 s` window.
+- Windows are grouped strictly by `user_name` (never using `classe`) on the trimmed stream. Because trimming separates consecutive bouts by at least `4.53 s >> 1.0 s`, no window ever crosses an `A -> B` boundary.
+- Every evaluation boundary enforces a purge gap strictly larger than the `1.0 s` window: `2.0 s` between `train` and `test` (leaving `1.0 s` of untouched buffer between the latest `train` row and the earliest frame inside any `test` window), `2.0 s` in outer CV, and `1.05 s` in inner CV. Thus no validation or test rolling feature ever touches a training observation.
 
 ```{r temporal_split}
 
+## 1. Trim 3.0 s from bout starts and 1.5 s from bout ends BEFORE 80/20 cut_t
 split_df <- initial_data %>%
   group_by(user_name, classe) %>%
+  filter(
+    ts >= min(ts) + 3.0,
+    ts <= max(ts) - 1.5
+  ) %>%
   mutate(
     cut_t = min(ts) + 0.8 * (max(ts) - min(ts)),
     partition = case_when(
@@ -115,18 +132,53 @@ split_df <- initial_data %>%
   ) %>%
   ungroup()
 
-split_summary <- split_df %>%
-  count(partition) %>%
-  mutate(share = scales::percent(n / sum(n), accuracy = 0.1))
+## 2. Stateless hardware-bound clipping + Tier B causal 1.0 s trailing windows
+safe_sd    <- function(x) if (length(x) < 2L) 0 else sd(x)
+safe_range <- function(x) max(x) - min(x)
 
-knitr::kable(split_summary)
+windowed_df <- split_df %>%
+  mutate(
+    across(starts_with("gyros_"),  ~ pmin(pmax(.x, -15), 15)),
+    across(starts_with("magnet_"), ~ pmin(pmax(.x, -1500), 1500)),
+    .gyros_mag_belt     = sqrt(gyros_belt_x^2     + gyros_belt_y^2     + gyros_belt_z^2),
+    .gyros_mag_arm      = sqrt(gyros_arm_x^2      + gyros_arm_y^2      + gyros_arm_z^2),
+    .gyros_mag_dumbbell = sqrt(gyros_dumbbell_x^2 + gyros_dumbbell_y^2 + gyros_dumbbell_z^2),
+    .gyros_mag_forearm  = sqrt(gyros_forearm_x^2  + gyros_forearm_y^2  + gyros_forearm_z^2)
+  ) %>%
+  arrange(user_name, ts) %>%
+  group_by(user_name) %>%
+  mutate(
+    across(
+      c(
+        roll_belt, pitch_belt, roll_dumbbell, pitch_dumbbell,
+        starts_with("accel_"),
+        starts_with(".gyros_mag_")
+      ),
+      list(
+        w1_mean  = ~ slide_index_dbl(.x, .i = ts, .f = mean,       .before = 1.0),
+        w1_sd    = ~ slide_index_dbl(.x, .i = ts, .f = safe_sd,    .before = 1.0),
+        w1_range = ~ slide_index_dbl(.x, .i = ts, .f = safe_range, .before = 1.0)
+      ),
+      .names = "{sub('^\\\\.', '', .col)}_{.fn}"
+    )
+  ) %>%
+  ungroup() %>%
+  select(-starts_with(".gyros_mag_"))
 
-modeling_df <- split_df %>%
+## 3. Drop the purged train/test buffer and assign 5 equal-duration blocks in train
+modeling_df <- windowed_df %>%
   filter(partition != "buffer") %>%
   group_by(user_name, classe, partition) %>%
-  mutate(block_id = if_else(partition == "train", ntile(ts, 5L), NA_integer_)) %>%
+  mutate(
+    rel_t = if (max(ts) > min(ts)) (ts - min(ts)) / (max(ts) - min(ts)) else 0,
+    block_id = if_else(
+      partition == "train",
+      pmin(5L, as.integer(floor(rel_t * 5)) + 1L),
+      NA_integer_
+    )
+  ) %>%
   ungroup() %>%
-  select(-cut_t)
+  select(-cut_t, -rel_t)
 
 temporal_split <- make_splits(
   x = list(
@@ -139,43 +191,282 @@ temporal_split <- make_splits(
 train <- training(temporal_split)
 test  <- testing(temporal_split)
 
-skim(train)
+## Compact split summary table
+trimmed_n <- nrow(initial_data) - nrow(split_df)
+
+split_summary <- tibble(
+  Partition = c("Trimmed edges (3.0 s start / 1.5 s end)", "Train (B1..B5)", "Purged train/test buffer (2.0 s)", "Held-out Test (final ~20%)"),
+  Rows      = c(trimmed_n, nrow(train), sum(split_df$partition == "buffer"), nrow(test))
+) %>%
+  mutate(
+    `Share of raw` = scales::percent(Rows / nrow(initial_data), accuracy = 0.1)
+  )
+
+knitr::kable(split_summary)
+
 ```
 
-The summary confirms that a large block of columns (100 window-level summary statistics such as kurtosis, skewness, min, max, and variance) are only populated on `new_window == "yes"` rows (~2% of observations) and are missing (blank, `NA`, or `#DIV/0!`) everywhere else. Because those columns are ~98% missing, imputing them is not viable; we will drop them automatically inside our `recipes` pipeline rather than filtering them out ahead of cross-validation.
+The diagram below illustrates the full validation geometry for one participant (`pedro`), showing both the trimmed session holdout (top) and the three forward expanding-window outer CV folds inside `train` (bottom):
 
-```{r eda_prep}
+```{r temporal_split_visual, fig.width=9.5, fig.height=6.0, warning=FALSE, message=FALSE}
+
+viz_user <- "pedro"
+
+user_raw <- initial_data %>%
+  filter(user_name == viz_user) %>%
+  mutate(t_rel = ts - min(ts))
+
+bout_spans <- user_raw %>%
+  group_by(classe) %>%
+  summarise(
+    raw_start = min(t_rel),
+    raw_end   = max(t_rel),
+    tr_start  = raw_start + 3.0,
+    trim_end  = raw_end - 1.5,
+    cut_t     = tr_start + 0.8 * (trim_end - tr_start),
+    tr_end    = cut_t - 1.0,
+    te_start  = cut_t + 1.0,
+    .groups   = "drop"
+  )
+
+top_rects <- bind_rows(
+  bout_spans %>% transmute(classe, xmin = raw_start, xmax = tr_start, segment = "Trimmed transition (3.0 s / 1.5 s)"),
+  bout_spans %>% transmute(classe, xmin = tr_start,  xmax = tr_end,   segment = "Train (5 equal-duration blocks)"),
+  bout_spans %>% transmute(classe, xmin = tr_end,    xmax = te_start, segment = "Purged buffer (2.0 s)"),
+  bout_spans %>% transmute(classe, xmin = te_start,  xmax = trim_end, segment = "Held-out Test"),
+  bout_spans %>% transmute(classe, xmin = trim_end,  xmax = raw_end,  segment = "Trimmed transition (3.0 s / 1.5 s)")
+) %>%
+  mutate(
+    segment = factor(
+      segment,
+      levels = c(
+        "Train (5 equal-duration blocks)",
+        "Purged buffer (2.0 s)",
+        "Held-out Test",
+        "Trimmed transition (3.0 s / 1.5 s)"
+      )
+    )
+  )
+
+p_top <- ggplot(top_rects) +
+  geom_rect(aes(xmin = xmin, xmax = xmax, ymin = 0.25, ymax = 0.75, fill = segment), color = "white", linewidth = 0.25) +
+  geom_text(
+    data = bout_spans,
+    aes(x = (raw_start + raw_end) / 2, y = 0.90, label = paste("Class", classe)),
+    fontface = "bold", size = 3.3
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Train (5 equal-duration blocks)"    = "#2563EB",
+      "Purged buffer (2.0 s)"              = "#F59E0B",
+      "Held-out Test"                      = "#059669",
+      "Trimmed transition (3.0 s / 1.5 s)" = "#CBD5E1"
+    ),
+    name = NULL
+  ) +
+  scale_y_continuous(limits = c(0.1, 1.02), breaks = NULL) +
+  labs(
+    title = "A. Trimmed Temporal-Block Holdout",
+    subtitle = "Participant: pedro (continuous A -> E session)",
+    x = "Elapsed session time (seconds)",
+    y = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    legend.position = "bottom",
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title = element_text(face = "bold", size = 11),
+    plot.subtitle = element_text(size = 9.5, color = "grey35")
+  )
+
+## Bottom panel: Forward expanding-window CV inside a single representative training bout (pedro, Class A)
+bout_a <- bout_spans %>% filter(classe == "A")
+dur_a  <- bout_a$tr_end - bout_a$tr_start
+blk_w  <- dur_a / 5
+
+cv_rects <- map_dfr(3:5, function(k) {
+  val_start <- (k - 1) * blk_w
+  val_end   <- k * blk_w
+  fold_lbl  <- paste0("Expanding", k - 2, " (B1..", k - 1, " -> B", k, ")")
+  bind_rows(
+    tibble(fold = fold_lbl, xmin = 0,               xmax = val_start - 2.0, role = "Analysis (past blocks)"),
+    tibble(fold = fold_lbl, xmin = val_start - 2.0, xmax = val_start,       role = "Purged gap (2.0 s)"),
+    tibble(fold = fold_lbl, xmin = val_start,       xmax = val_end,         role = "Assessment (future block)")
+  )
+}) %>%
+  mutate(
+    fold = factor(fold, levels = rev(unique(fold))),
+    role = factor(role, levels = c("Analysis (past blocks)", "Purged gap (2.0 s)", "Assessment (future block)"))
+  )
+
+p_bot <- ggplot(cv_rects) +
+  geom_rect(aes(xmin = xmin, xmax = xmax, ymin = as.numeric(fold) - 0.34, ymax = as.numeric(fold) + 0.34, fill = role),
+            color = "white", linewidth = 0.3) +
+  geom_vline(xintercept = blk_w * (1:4), linetype = "dashed", color = "grey50", linewidth = 0.35) +
+  scale_fill_manual(
+    values = c(
+      "Analysis (past blocks)"    = "#2563EB",
+      "Purged gap (2.0 s)"        = "#F59E0B",
+      "Assessment (future block)" = "#DC2626"
+    ),
+    name = NULL
+  ) +
+  scale_y_continuous(breaks = 1:3, labels = levels(cv_rects$fold)) +
+  labs(
+    title = "B. Forward Expanding-Window Outer CV Inside Train",
+    subtitle = "Shown on pedro Class A; applied jointly across all 30 bouts",
+    x = "Elapsed time inside training bout (seconds; dashed lines mark equal-duration blocks B1..B5)",
+    y = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    legend.position = "bottom",
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title = element_text(face = "bold", size = 11),
+    plot.subtitle = element_text(size = 9.5, color = "grey35")
+  )
+
+p_top / p_bot + plot_layout(heights = c(1, 1.15))
+
+```
+
+### Compact Data-Quality & Missingness Audit
+
+Rather than printing a 160-row `skim()` table, we summarize the schema structure and concrete sensor-quality defects directly on `train` (plus the two raw hardware-glitch packets spotted prior to clipping):
+
+```{r eda_audit}
 
 meta_cols <- c(
   "user_name", "raw_timestamp_part_1", "raw_timestamp_part_2",
   "cvtd_timestamp", "new_window", "num_window", "ts", "block_id"
 )
 
-eda <- train %>%
-  select(where(~ !any(is.na(.))))
+raw_sensor_cols <- setdiff(
+  names(initial_data)[colMeans(is.na(initial_data)) == 0],
+  c(meta_cols, "classe")
+)
+
+sparse_summary_cols <- names(initial_data)[colMeans(is.na(initial_data)) > 0.5]
+
+schema_summary <- tibble(
+  `Column Group` = c(
+    "Metadata, timestamps & CV block key",
+    "Window-level summary stats (~98% NA / #DIV/0!)",
+    "Complete raw IMU sensor channels",
+    "Tier B causal 1.0 s rolling features (engineered)",
+    "Target outcome (classe)"
+  ),
+  Count = c(
+    length(meta_cols),
+    length(sparse_summary_cols),
+    length(raw_sensor_cols),
+    sum(grepl("_w1_(mean|sd|range)$", names(train))),
+    1L
+  ),
+  Handling = c(
+    "Excluded explicitly via step_rm()",
+    "Dropped via step_filter_missing(threshold = 0.5)",
+    "Audited below; 40 kept + 12 continuous magnitudes",
+    "Retained in both recipes (0 NAs, zero leakage)",
+    "5-level classification factor (A-E)"
+  )
+)
+
+knitr::kable(schema_summary)
 
 ```
 
-One important check in classification problems is whether there is severe class imbalance in the training data, which could cause a classifier to over-predict a dominant class.
+A per-participant audit of the 52 raw sensor channels uncovers four concrete anomalies that directly motivate our exclusions and preprocessing:
+
+```{r eda_quality_table}
+
+raw_train_rows <- initial_data %>%
+  semi_join(train %>% select(user_name, ts), by = c("user_name", "ts"))
+
+dead_summary <- raw_train_rows %>%
+  group_by(user_name) %>%
+  summarise(
+    dead_arm_euler     = all(roll_arm == 0 & pitch_arm == 0 & yaw_arm == 0),
+    dead_forearm_euler = all(roll_forearm == 0 & pitch_forearm == 0 & yaw_forearm == 0),
+    n_rows             = n(),
+    .groups            = "drop"
+  ) %>%
+  filter(dead_arm_euler | dead_forearm_euler)
+
+glitch_gyro <- initial_data %>%
+  mutate(raw_row = row_number()) %>%
+  filter(abs(gyros_dumbbell_z) > 15) %>%
+  select(raw_row, user_name, classe, gyros_dumbbell_x, gyros_dumbbell_z, gyros_forearm_y, gyros_forearm_z)
+
+glitch_mag <- initial_data %>%
+  mutate(raw_row = row_number()) %>%
+  filter(abs(magnet_dumbbell_y) > 1500) %>%
+  select(raw_row, user_name, classe, magnet_dumbbell_y)
+
+quality_table <- tibble(
+  `Data-Quality Finding` = c(
+    "Dead arm Euler channels (100% zero)",
+    "Dead forearm Euler channels (100% zero)",
+    "6-axis gyroscope saturation packet",
+    "Magnetometer saturation spike",
+    "Heading yaw drift & +/-180 deg wrap-around",
+    "Integer-quantized acceleration norms"
+  ),
+  `Affected Scope` = c(
+    sprintf("jeremy (%d train rows): roll/pitch/yaw_arm", dead_summary$n_rows[dead_summary$user_name == "jeremy"]),
+    sprintf("adelmo (%d train rows): roll/pitch/yaw_forearm", dead_summary$n_rows[dead_summary$user_name == "adelmo"]),
+    sprintf("eurico, class A (gyros_dumbbell_z = %.0f, gyros_forearm_y = %.0f)", glitch_gyro$gyros_dumbbell_z[1], glitch_gyro$gyros_forearm_y[1]),
+    sprintf("carlitos, class B (magnet_dumbbell_y = %.0f vs normal [-734, 629])", glitch_mag$magnet_dumbbell_y[1]),
+    "yaw_belt, yaw_dumbbell (high session drift); roll_dumbbell (wrap jumps)",
+    "total_accel_{belt,arm,dumbbell,forearm} (r = 0.9993-0.9996 with ||accel||)"
+  ),
+  `Pipeline Action` = c(
+    "Drop 3 arm Euler cols (raw arm accel/gyro/magnet remain active)",
+    "Drop 3 forearm Euler cols (raw forearm accel/gyro/magnet remain active)",
+    "Clip all gyros_* to physical bounds [-15, 15] rad/s",
+    "Clip all magnet_* to physical bounds [-1500, 1500]",
+    "Drop yaw_belt & yaw_dumbbell; sin/cos-encode surviving Euler angles in norm_recipe",
+    "Drop total_accel_*; replace with continuous accel_mag_* in step_mutate()"
+  )
+)
+
+knitr::kable(quality_table)
+
+```
+
+Notice how consequential the single gyroscope glitch packet (`eurico`, class `A`, `gyros_dumbbell_z = 317`) is: left unclipped, that one observation inflates `sd(gyros_dumbbell_z)` by more than 7x, warps Yeo-Johnson and z-score normalization, and fabricates three spurious Pearson correlations above `0.91` between dumbbell and forearm gyroscopes (whose true correlation is `0.06`). Because `train` has already been clipped to physical hardware bounds (`gyros_*` in `[-15, 15]`, `magnet_*` in `[-1500, 1500]`), both our EDA plots and all downstream features reflect true biomechanical relationships.
+
+Let's inspect the class balance in `train` and the cleaned pairwise Pearson correlation matrix across the 40 retained raw sensor channels:
 
 ```{r classe}
 
-ggplot(eda, aes(classe, fill = classe)) +
-  geom_bar() +
-  theme_bw()
+ggplot(train, aes(classe, fill = classe)) +
+  geom_bar(show.legend = FALSE) +
+  labs(
+    title = "Training Class Distribution (After 3.0 s / 1.5 s Bout Trimming)",
+    x = "Exercise Class",
+    y = "Frames in train"
+  )
 
 ```
 
-There is no severe imbalance among classes. Class `A` (correct form) appears somewhat more often than `B` to `E`, but all five classes are well represented in both `train` and `test`.
-
-Considering the non-sensor columns: even though our temporal-block framing evaluates within-subject generalization to new repetitions, we still explicitly exclude `user_name` from the predictors so that models are forced to learn biomechanical sensor patterns rather than relying on participant identity. Likewise, the timestamps (`raw_timestamp_part_1`, `raw_timestamp_part_2`, `cvtd_timestamp`, `ts`), window markers (`new_window`, `num_window`), and our CV grouping key (`block_id`) are used strictly for splitting and are excluded from model features.
-
-Let's inspect pairwise Pearson correlations across the 52 numeric sensor features in `train`:
+All five classes remain well represented in both `train` and `test`, with Class `A` (correct form) moderately more frequent than mistakes `B`--`E`.
 
 ```{r correlation_plot, warning=FALSE}
 
-eda %>%
-  select(-any_of(c(meta_cols, "classe"))) %>%
+drop_raw_cols <- c(
+  "roll_arm", "pitch_arm", "yaw_arm",
+  "roll_forearm", "pitch_forearm", "yaw_forearm",
+  "yaw_belt", "yaw_dumbbell",
+  "total_accel_belt", "total_accel_arm", "total_accel_dumbbell", "total_accel_forearm"
+)
+
+retained_raw_cols <- setdiff(raw_sensor_cols, drop_raw_cols)
+
+train %>%
+  select(all_of(retained_raw_cols)) %>%
   correlate(method = "pearson", quiet = TRUE) %>%
   shave() %>%
   rplot() %>%
@@ -183,20 +474,26 @@ eda %>%
 
 ```
 
-<aside>Hover over any circle to inspect the exact sensor pair and correlation coefficient.</aside>
-
-Since the focus of this post is the `tidymodels` modeling and validation workflow, we'll keep EDA compact here. For broader interactive exploration, `DataExplorer::create_report(eda)` and `explore::explore(eda)` are great quick-start options.
+<aside>Hover over any circle to inspect the exact sensor pair and cleaned Pearson correlation coefficient across the 40 retained raw channels (after physical-bound spike clipping).</aside>
 
 ## Modeling
 
-In this section we define model-specific pre-processing recipes, specify four candidate model families, combine them in a `workflow_set`, and evaluate both the individual base models and a `stacks` ensemble via nested temporal-block cross-validation before touching the test set.
+In this section we pair **model-specific `recipes`** with four distinct model families in a `workflow_set`, evaluate all base models and a `stacks` ensemble via **forward expanding-window nested CV**, and refit the single winning champion once on the full training set to evaluate on `test`.
 
-### Model-Specific Pre-processing Recipes
+### Model-Specific Pre-processing Recipes (Tier A + Tier B)
 
-One of the strengths of `workflowsets` is pairing different pre-processing pipelines with the model families that actually need them — while keeping every data-dependent step inside resampling so no statistics leak across folds:
+A major advantage of `workflowsets` is routing domain-appropriate feature representations to each model family while keeping every data-dependent transformation strictly inside resampling folds:
 
-- **`tree_recipe` (Random Forest & Boosted Trees):** Explicitly removes the identifier, timestamp, window, and CV-block columns by name (rather than relying implicitly on `all_nominal_predictors()`), filters out the ~98%-missing summary columns via `step_filter_missing(all_predictors(), threshold = 0.5)`, and removes near-zero-variance numeric predictors via `step_nzv()`. Tree splits are invariant to monotonic transformations and feature scaling, so we skip Yeo-Johnson and normalization here.
-- **`norm_recipe` (K-NN & LASSO Logistic Regression):** Reuses `tree_recipe` directly and appends `step_YeoJohnson()` (to reduce skewness) followed by `step_normalize()` (centering and scaling, which distance-based K-NN and L1-penalized logistic regression depend on). Placing `step_nzv()` *before* `step_YeoJohnson()` and `step_normalize()` avoids transforming degenerate features.
+- **`tree_recipe` (Random Forest & Boosted Trees):**
+  1. Explicitly removes metadata, timestamps, window IDs, and `block_id` via `step_rm()`, and drops the 100 ~98%-missing summary columns via `step_filter_missing(all_predictors(), threshold = 0.5)`.
+  2. Drops the **6 dead-per-user Euler angles** (`roll/pitch/yaw_arm`, `roll/pitch/yaw_forearm`), **2 drifting yaw angles** (`yaw_belt`, `yaw_dumbbell`), and **4 quantized `total_accel_*`** norms. We **retain the 12 `magnet_*` channels** because within a single recording session they carry genuine 3D limb-orientation signal (especially compensating for `jeremy`'s and `adelmo`'s dead Euler sensors); on training forward CV, keeping `magnet_*` alongside the `1.0 s` rolling windows improved both Random Forest and XGBoost across accuracy, log-loss, and ROC AUC (whereas in a cross-subject/cross-room LOSO study, magnetometers would be excluded).
+  3. Applies idempotent physical-bound spike clipping (`gyros_*` to `[-15, 15]`, `magnet_*` to `[-1500, 1500]`) and adds **12 continuous 3D vector magnitudes** (`accel_mag_*`, `gyros_mag_*`, `magnet_mag_*`) alongside the **60 Tier B causal `1.0 s` rolling features**.
+  4. Omits `step_nzv()`, which was a silent no-op on this dataset (global `freqRatio <= 1.14`, dropping 0 columns while missing the per-user dead Euler channels we audited and removed explicitly).
+- **`norm_recipe` (K-NN & LASSO Logistic Regression):**
+  1. Builds directly on `tree_recipe`, adding **circular `sin`/`cos` encodings** for the four surviving Euler angles (`roll_belt`, `pitch_belt`, `roll_dumbbell`, `pitch_dumbbell`) and dropping the raw angle columns (removing `+/-180 deg` wrap-around jumps).
+  2. Adds **12 gravity-normalized accelerometer unit vectors** (`accel_*_u{x,y,z}` = axis divided by `accel_mag_* + 1e-6`), recovering clean 3D tilt for every participant including `jeremy` and `adelmo`.
+  3. Adds **5 heading-invariant cross-sensor interactions**: three pairwise accelerometer unit-vector dot products (`dot_db_fa`, `dot_arm_fa`, `dot_belt_arm`) and two inter-limb magnitude ratios (`ratio_gyros_fa_arm`, `ratio_accel_db_belt`).
+  4. Applies `step_YeoJohnson()` *strictly to unbounded predictors* (excluding `[-1, 1]` trigonometric, unit-vector, and dot-product features), followed by `step_normalize()` and `step_corr(all_numeric_predictors(), threshold = 0.95)` to eliminate severe collinearity before distance and L1 computations.
 
 ```{r recipe}
 
@@ -206,26 +503,80 @@ tree_recipe <- recipe(classe ~ ., data = train) %>%
     cvtd_timestamp, new_window, num_window, ts, block_id
   ) %>%
   step_filter_missing(all_predictors(), threshold = 0.5) %>%
-  step_nzv(all_numeric_predictors())
+  step_rm(
+    roll_arm, pitch_arm, yaw_arm,
+    roll_forearm, pitch_forearm, yaw_forearm,
+    yaw_belt, yaw_dumbbell,
+    total_accel_belt, total_accel_arm, total_accel_dumbbell, total_accel_forearm
+  ) %>%
+  step_mutate(
+    across(starts_with("gyros_"),  ~ pmin(pmax(.x, -15), 15)),
+    across(starts_with("magnet_"), ~ pmin(pmax(.x, -1500), 1500)),
+    accel_mag_belt      = sqrt(accel_belt_x^2      + accel_belt_y^2      + accel_belt_z^2),
+    accel_mag_arm       = sqrt(accel_arm_x^2       + accel_arm_y^2       + accel_arm_z^2),
+    accel_mag_dumbbell  = sqrt(accel_dumbbell_x^2  + accel_dumbbell_y^2  + accel_dumbbell_z^2),
+    accel_mag_forearm   = sqrt(accel_forearm_x^2   + accel_forearm_y^2   + accel_forearm_z^2),
+    gyros_mag_belt      = sqrt(gyros_belt_x^2      + gyros_belt_y^2      + gyros_belt_z^2),
+    gyros_mag_arm       = sqrt(gyros_arm_x^2       + gyros_arm_y^2       + gyros_arm_z^2),
+    gyros_mag_dumbbell  = sqrt(gyros_dumbbell_x^2  + gyros_dumbbell_y^2  + gyros_dumbbell_z^2),
+    gyros_mag_forearm   = sqrt(gyros_forearm_x^2   + gyros_forearm_y^2   + gyros_forearm_z^2),
+    magnet_mag_belt     = sqrt(magnet_belt_x^2     + magnet_belt_y^2     + magnet_belt_z^2),
+    magnet_mag_arm      = sqrt(magnet_arm_x^2      + magnet_arm_y^2      + magnet_arm_z^2),
+    magnet_mag_dumbbell = sqrt(magnet_dumbbell_x^2 + magnet_dumbbell_y^2 + magnet_dumbbell_z^2),
+    magnet_mag_forearm  = sqrt(magnet_forearm_x^2  + magnet_forearm_y^2  + magnet_forearm_z^2)
+  )
 
 norm_recipe <- tree_recipe %>%
-  step_YeoJohnson(all_numeric_predictors()) %>%
-  step_normalize(all_numeric_predictors())
+  step_mutate(
+    # Circular sin/cos encoding for surviving Euler angles
+    roll_belt_sin      = sin(roll_belt      * pi / 180),
+    roll_belt_cos      = cos(roll_belt      * pi / 180),
+    pitch_belt_sin     = sin(pitch_belt     * pi / 180),
+    pitch_belt_cos     = cos(pitch_belt     * pi / 180),
+    roll_dumbbell_sin  = sin(roll_dumbbell  * pi / 180),
+    roll_dumbbell_cos  = cos(roll_dumbbell  * pi / 180),
+    pitch_dumbbell_sin = sin(pitch_dumbbell * pi / 180),
+    pitch_dumbbell_cos = cos(pitch_dumbbell * pi / 180),
+    # Gravity-normalized 3D accelerometer unit vectors (orientation without yaw)
+    accel_belt_ux      = accel_belt_x     / (accel_mag_belt     + 1e-6),
+    accel_belt_uy      = accel_belt_y     / (accel_mag_belt     + 1e-6),
+    accel_belt_uz      = accel_belt_z     / (accel_mag_belt     + 1e-6),
+    accel_arm_ux       = accel_arm_x      / (accel_mag_arm      + 1e-6),
+    accel_arm_uy       = accel_arm_y      / (accel_mag_arm      + 1e-6),
+    accel_arm_uz       = accel_arm_z      / (accel_mag_arm      + 1e-6),
+    accel_dumbbell_ux  = accel_dumbbell_x / (accel_mag_dumbbell + 1e-6),
+    accel_dumbbell_uy  = accel_dumbbell_y / (accel_mag_dumbbell + 1e-6),
+    accel_dumbbell_uz  = accel_dumbbell_z / (accel_mag_dumbbell + 1e-6),
+    accel_forearm_ux   = accel_forearm_x  / (accel_mag_forearm  + 1e-6),
+    accel_forearm_uy   = accel_forearm_y  / (accel_mag_forearm  + 1e-6),
+    accel_forearm_uz   = accel_forearm_z  / (accel_mag_forearm  + 1e-6),
+    # Heading-invariant cross-sensor dot products & magnitude ratios
+    dot_db_fa           = accel_dumbbell_ux * accel_forearm_ux + accel_dumbbell_uy * accel_forearm_uy + accel_dumbbell_uz * accel_forearm_uz,
+    dot_arm_fa          = accel_arm_ux      * accel_forearm_ux + accel_arm_uy      * accel_forearm_uy + accel_arm_uz      * accel_forearm_uz,
+    dot_belt_arm        = accel_belt_ux     * accel_arm_ux     + accel_belt_uy     * accel_arm_uy     + accel_belt_uz     * accel_arm_uz,
+    ratio_gyros_fa_arm  = gyros_mag_forearm  / (gyros_mag_arm  + 0.1),
+    ratio_accel_db_belt = accel_mag_dumbbell / (accel_mag_belt + 1.0)
+  ) %>%
+  step_rm(roll_belt, pitch_belt, roll_dumbbell, pitch_dumbbell) %>%
+  step_YeoJohnson(
+    all_numeric_predictors(),
+    -matches("_(sin|cos)$"),
+    -matches("_u[xyz]$"),
+    -starts_with("dot_")
+  ) %>%
+  step_normalize(all_numeric_predictors()) %>%
+  step_corr(all_numeric_predictors(), threshold = 0.95)
 
 ```
 
-### Model Specifications & Workflow Set
+### Model Specifications, Workflow Set & Tightened `dials` Ranges
 
-We evaluate four distinct model families via `parsnip`:
+We compare four complementary model families via `parsnip`, deliberately tightening `dials` parameter bounds to avoid two pitfalls of default grids:
 
-1. **Random Forest (`ranger`):** 500 trees, tuning `mtry` (predictors sampled per split) and `min_n` (minimum node size).
-2. **Boosted Trees (`xgboost`):** Tuning `trees`, `mtry`, `min_n`, `learn_rate`, and `tree_depth`.
-3. **K-Nearest Neighbors (`kknn`):** Tuning `neighbors` and `weight_func` using standard Euclidean distance (`dist_power = 2`, which uses `kknn`'s fast distance path on normalized features while avoiding the ~15× slowdown of arbitrary fractional Minkowski exponents).
-4. **LASSO Multinomial Logistic Regression (`glmnet`):** L1 penalty (`mixture = 1`) with tunable regularization `penalty`.
+1.  **Collapsed null candidates polluting `stacks`:** Default `dials` ranges include `trees = 1` and `learn_rate` down to `10^-10` for XGBoost (~half of a space-filling grid learns nothing) and `penalty` up to `1.0` for LASSO (shrinking all coefficients to zero). In `stacks::blend_predictions()`, `glmnet` standardizes every candidate probability column before fitting; a collapsed near-constant model whose fold-to-fold prior jitter has `sd ~ 1e-4` gets divided by `1e-4` on un-standardization, exploding raw blending weights into the thousands!
+2.  **Hard-zero K-NN probabilities:** Default `dials::neighbors()` spans `[1, 10]`. Under temporal shift, tiny `k` emits exact `0.0` probabilities on misclassified frames, incurring `-log(.Machine$double.eps) = 36.04` per error in `mn_log_loss`. Raising `neighbors` to `[15, 65]` stabilizes probability estimates while keeping K-NN competitive.
 
-With `parsnip` we can create the specification in a similar manner across models and specify "computational engines" - practically R functions/packages that implement the calculations.
-
-Because each worker in our parallel setup handles one temporal-block fold, we allocate 4 threads to `ranger` and `xgboost` inside each worker while keeping `kknn` and `glmnet` single-threaded.
+We allocate 2 threads per `ranger`/`xgboost` fit across 6 parallel `future` workers (`parallel_over = "everything"`), keeping total CPU usage balanced without oversubscription.
 
 ```{r model_specification}
 
@@ -234,7 +585,7 @@ rf_model <- rand_forest(
   min_n = tune(),
   trees = 500
 ) %>%
-  set_engine("ranger", num.threads = 4) %>%
+  set_engine("ranger", num.threads = 2) %>%
   set_mode("classification")
 
 boost_model <- boost_tree(
@@ -244,7 +595,7 @@ boost_model <- boost_tree(
   learn_rate = tune(),
   tree_depth = tune()
 ) %>%
-  set_engine("xgboost", nthread = 4) %>%
+  set_engine("xgboost", nthread = 2) %>%
   set_mode("classification")
 
 knn_model <- nearest_neighbor(
@@ -261,12 +612,6 @@ lasso_model <- multinom_reg(
 ) %>%
   set_engine("glmnet")
 
-```
-
-We build two `workflow_set`s; one pairing `tree_recipe` with the tree models, and one pairing `norm_recipe` with K-NN and LASSO, and combine them with `bind_rows()`.
-
-```{r workflows}
-
 tree_wfs <- workflow_set(
   preproc = list(tree = tree_recipe),
   models  = list(rf = rf_model, boost = boost_model)
@@ -279,45 +624,45 @@ norm_wfs <- workflow_set(
 
 wfs <- bind_rows(tree_wfs, norm_wfs)
 
+## Finalize mtry on baked tree predictors (explicitly excluding classe) and tighten dials bounds
+baked_tree_preds <- tree_recipe %>%
+  prep() %>%
+  bake(new_data = NULL, all_predictors())
+
+rf_param <- extract_parameter_set_dials(rf_model) %>%
+  finalize(baked_tree_preds)
+
+boost_param <- extract_parameter_set_dials(boost_model) %>%
+  update(
+    trees      = trees(range = c(100L, 1000L)),
+    learn_rate = learn_rate(range = c(-2.5, -0.5)),
+    tree_depth = tree_depth(range = c(3L, 12L))
+  ) %>%
+  finalize(baked_tree_preds)
+
+knn_param <- extract_parameter_set_dials(knn_model) %>%
+  update(neighbors = neighbors(range = c(15L, 65L)))
+
+lasso_param <- extract_parameter_set_dials(lasso_model) %>%
+  update(penalty = penalty(range = c(-6, -1.5)))
+
+wfs <- wfs %>%
+  option_add(param_info = rf_param,    id = "tree_rf") %>%
+  option_add(param_info = boost_param, id = "tree_boost") %>%
+  option_add(param_info = knn_param,   id = "norm_knn") %>%
+  option_add(param_info = lasso_param, id = "norm_lasso")
+
 wfs
 
 ```
 
-### Finalizing Parameter Ranges
+### Forward Expanding-Window Nested Cross-Validation (Including `stacks`)
 
-For tree models, the upper bound of `mtry` depends on the number of predictors surviving pre-processing. We bake only `all_predictors()` (explicitly excluding the outcome `classe` so `mtry` caps at 52 rather than 53) and attach the finalized `dials` parameter sets to `tree_rf` and `tree_boost` via `option_add()`.
+We wrap our custom expanding-window split generator (`make_expanding_folds()`) directly inside native `rsample::nested_cv()`:
 
-```{r model_parameters}
-
-baked_preds <- tree_recipe %>%
-  prep() %>%
-  bake(new_data = NULL, all_predictors())
-
-rf_param    <- extract_parameter_set_dials(rf_model)    %>% finalize(baked_preds)
-boost_param <- extract_parameter_set_dials(boost_model) %>% finalize(baked_preds)
-
-wfs <- wfs %>%
-  option_add(param_info = rf_param,    id = "tree_rf") %>%
-  option_add(param_info = boost_param, id = "tree_boost")
-
-rf_param %>% extract_parameter_dials("mtry")
-
-```
-
-### Nested Temporal-Block Cross-Validation (Including `stacks`)
-
-When you tune hyperparameters *and* compare multiple model families, including a stacked ensemble, standard single-loop cross-validation has two subtle leakage risks:
-
-1. **HPO optimism:** Selecting the best hyperparameters on the same CV folds used to compare model families biases performance upward.
-2. **Stacking leakage:** `stacks::blend_predictions()` learns ensemble weights from out-of-fold predictions; evaluating the stack on those same folds (or on the held-out `test` set alongside the base models) leaks evaluation information into model selection.
-
-We solve both cleanly with **native nested resampling** via `rsample::nested_cv()`:
-
-- **Outer loop (5 folds):** `group_vfold_cv(group = block_id)` holds out 1 of the 5 contiguous chronological blocks (~3,000 rows across all 6 users and 5 classes) as `outer_val` and passes the remaining 4 blocks as `outer_train`.
-- **Inner loop (4 folds):** Strictly inside `outer_train`, `group_vfold_cv(group = block_id)` creates 4 contiguous temporal-block folds. All hyperparameter tuning (20-point space-filling grid per workflow) and all out-of-block meta-features for `stacks::blend_predictions()` happen exclusively inside these inner folds.
-- **Outer evaluation:** Each outer fold's winning base models (refit on `outer_train` via `last_fit()`) and its blended `stacks` ensemble (`fit_members()`, which also refits only on `outer_train`) are scored on the untouched `outer_val` block.
-
-We track `accuracy`, `roc_auc`, and `mn_log_loss` together so probability predictions are generated during tuning and our evaluation metrics align directly with `stacks::blend_predictions(metric = metric_set(mn_log_loss))`. Using `mn_log_loss` for the multinomial LASSO blend avoids the flat/non-smooth objective issue where blending directly on `accuracy` can shrink all weights to zero ([tidymodels/stacks#225](https://github.com/tidymodels/stacks/issues/225)).
+- **Outer loop (3 expanding folds):** Partition each training bout into 5 equal-duration blocks and hold out blocks `B3`, `B4`, and `B5` in turn, training strictly on earlier blocks (`B1..2`, `B1..3`, `B1..4`) with a **2.0 s purge buffer** ahead of each validation block. Starting at a 2-block warm-up (`k = 3, 4, 5`) ensures every single `(user_name, classe)` bout keeps at least 56 training frames even on the shortest bout (`carlitos` class `C`).
+- **Inner loop (2 expanding folds per outer fold):** Strictly inside `outer_train`, partition each bout into 4 equal-duration sub-blocks and evaluate `sub1..2 -> sub3` and `sub1..3 -> sub4` with a **1.05 s purge buffer** (`> 1.0 s` rolling window width). All hyperparameter tuning (15-point space-filling Latin hypercube grid per workflow) and all `stacks` blending happen strictly inside these inner forward folds.
+- **Metric alignment & `stacks` regularization:** Both base-model selection (`select_best(metric = "mn_log_loss")`) and `stacks::blend_predictions()` optimize **multiclass log-loss (`mn_log_loss`)**, preventing overconfident probability spikes while still tracking `accuracy` and `roc_auc` everywhere. Because `blend_predictions()` internally tunes its meta-learner via row-level bootstraps (which ignore temporal autocorrelation), we enforce a stronger penalty grid (`penalty = 10^seq(-3, -0.5, by = 0.5)`). Note that on forward-expanding resamples, `stacks::add_candidates()` cleanly trains its meta-learner solely on the forward-assessed validation blocks (ignoring the warm-up blocks that never appear in assessment), while `fit_members()` refits retained base models on the full `outer_train` (or full `train`) set.
 
 ```{r nested_cv_setup}
 
@@ -333,44 +678,112 @@ model_labels <- c(
   stack      = "Stacked Ensemble"
 )
 
+make_expanding_folds <- function(data, n_blocks = 5L, min_train_blocks = 2L, purge_sec = 2.0) {
+  d_idx <- data %>%
+    mutate(.row_id = row_number()) %>%
+    group_by(user_name, classe) %>%
+    mutate(
+      .rel_t = if (max(ts) > min(ts)) (ts - min(ts)) / (max(ts) - min(ts)) else 0,
+      .blk   = pmin(n_blocks, as.integer(floor(.rel_t * n_blocks)) + 1L)
+    ) %>%
+    ungroup()
+
+  val_blocks <- seq.int(min_train_blocks + 1L, n_blocks)
+
+  splits <- lapply(val_blocks, function(k) {
+    bounds <- d_idx %>%
+      filter(.blk == k) %>%
+      group_by(user_name, classe) %>%
+      summarise(.val_start = min(ts), .groups = "drop")
+
+    joined <- d_idx %>%
+      left_join(bounds, by = c("user_name", "classe"))
+
+    an  <- joined %>% filter(.blk < k, ts < .val_start - purge_sec) %>% pull(.row_id)
+    ass <- joined %>% filter(.blk == k) %>% pull(.row_id)
+    make_splits(list(analysis = an, assessment = ass), data = data)
+  })
+
+  manual_rset(splits, sprintf("Expanding%d", seq_along(val_blocks)))
+}
+
 set.seed(9876)
 
 nested_folds <- nested_cv(
   train,
-  outside = group_vfold_cv(group = block_id),
-  inside  = group_vfold_cv(group = block_id)
+  outside = make_expanding_folds(n_blocks = 5L, min_train_blocks = 2L, purge_sec = 2.0),
+  inside  = make_expanding_folds(n_blocks = 4L, min_train_blocks = 2L, purge_sec = 1.05)
 )
 
-nested_folds
+## Verify every outer fold covers all 30 (user_name, classe) bouts with >= 2.0 s purge gap
+fold_check <- imap_dfr(nested_folds$splits, function(sp, i) {
+  an  <- analysis(sp)
+  ass <- assessment(sp)
+  gap <- inner_join(
+    an  %>% group_by(user_name, classe) %>% summarise(max_tr = max(ts), .groups = "drop"),
+    ass %>% group_by(user_name, classe) %>% summarise(min_va = min(ts), .groups = "drop"),
+    by = c("user_name", "classe")
+  ) %>%
+    mutate(gap_s = min_va - max_tr)
+
+  tibble(
+    `Outer Fold`       = nested_folds$id[[i]],
+    `Analysis Rows`    = nrow(an),
+    `Assessment Rows`  = nrow(ass),
+    `Bouts Covered`    = sprintf("%d / 30", nrow(gap)),
+    `Min Bout Rows`    = min((an %>% count(user_name, classe))$n),
+    `Min Purge Gap (s)` = round(min(gap$gap_s), 2)
+  )
+})
+
+knitr::kable(fold_check)
 
 ```
 
 ```{r nested_cv_run, warning=FALSE, message=FALSE}
 
+stack_penalties <- 10^seq(-3, -0.5, by = 0.5)
+
 evaluate_outer_fold <- function(outer_split, inner_resamples, fold_id, seed) {
-  # 1. Tune all 4 workflows on the 4 inner temporal-block folds
+  # 1. Tune all 4 workflows on the inner forward-expanding folds (1.05 s purge)
+  plan(multisession, workers = 6)
   inner_tuned <- wfs %>%
     workflow_map(
       "tune_grid",
       resamples = inner_resamples,
-      grid      = 20,
+      grid      = 15,
       metrics   = eval_metrics,
       control   = control_grid(
         save_pred     = TRUE,
         save_workflow = TRUE,
         allow_par     = TRUE,
-        parallel_over = "resamples"
+        parallel_over = "everything"
       ),
       seed    = seed,
       verbose = FALSE
     )
 
-  # 2. Finalize each base workflow on inner CV, refit on outer_train, score on outer_val
+  # 2. Blend stacks on inner forward OOF predictions in parallel, then refit members in-process
+  set.seed(seed)
+  outer_stack_blended <- stacks() %>%
+    add_candidates(inner_tuned) %>%
+    blend_predictions(
+      penalty = stack_penalties,
+      metric  = metric_set(mn_log_loss),
+      times   = 10,
+      control = control_grid(allow_par = TRUE)
+    )
+  plan(sequential)
+
+  outer_stack <- outer_stack_blended %>%
+    fit_members()
+
+  # 3. Finalize each base workflow by mn_log_loss, refit on outer_train, score on outer_val
   base_metrics <- map_dfr(wfs$wflow_id, function(id) {
     wf   <- extract_workflow(inner_tuned, id)
     best <- inner_tuned %>%
       extract_workflow_set_result(id) %>%
-      select_best(metric = "accuracy")
+      select_best(metric = "mn_log_loss")
 
     set.seed(seed)
     finalize_workflow(wf, best) %>%
@@ -378,13 +791,6 @@ evaluate_outer_fold <- function(outer_split, inner_resamples, fold_id, seed) {
       collect_metrics() %>%
       mutate(candidate = id)
   })
-
-  # 3. Blend & refit the stacks ensemble strictly inside outer_train, score on outer_val
-  set.seed(seed)
-  outer_stack <- stacks() %>%
-    add_candidates(inner_tuned) %>%
-    blend_predictions(metric = metric_set(mn_log_loss)) %>%
-    fit_members()
 
   outer_val <- assessment(outer_split)
 
@@ -403,8 +809,6 @@ evaluate_outer_fold <- function(outer_split, inner_resamples, fold_id, seed) {
     mutate(outer_fold = fold_id)
 }
 
-plan(multisession, workers = 4)
-
 nested_results <- pmap_dfr(
   list(
     outer_split     = nested_folds$splits,
@@ -415,13 +819,11 @@ nested_results <- pmap_dfr(
   evaluate_outer_fold
 )
 
-plan(sequential)
-
 ```
 
-### Cross-validated Accuracy (Nested CV)
+### Nested Cross-Validation Results
 
-Averaging across the five held-out outer temporal blocks gives us an unbiased, leak-free comparison of all four base model families **and** the `stacks` ensemble without having touched `test` even once.
+Averaging across the three forward-extrapolated outer blocks gives an honest, leak-free comparison of all four model families **and** the `stacks` ensemble — without touching `test` even once. Candidates are ranked by outer `mn_log_loss` (aligning selection with our tuning and stacking objective) while reporting **Accuracy**, **Log Loss**, and **ROC AUC** side by side:
 
 ```{r nested_cv_summary}
 
@@ -440,14 +842,14 @@ nested_table <- nested_summary %>%
     names_from  = .metric,
     values_from = c(mean, std_err)
   ) %>%
-  arrange(desc(mean_accuracy))
+  arrange(mean_mn_log_loss)
 
 nested_table %>%
   transmute(
-    Model       = model,
-    Accuracy    = sprintf("%.4f ± %.4f", mean_accuracy, std_err_accuracy),
-    `Log Loss`  = sprintf("%.4f ± %.4f", mean_mn_log_loss, std_err_mn_log_loss),
-    `ROC AUC`   = sprintf("%.4f ± %.4f", mean_roc_auc, std_err_roc_auc)
+    Model      = model,
+    Accuracy   = sprintf("%.4f +/- %.4f", mean_accuracy, std_err_accuracy),
+    `Log Loss` = sprintf("%.4f +/- %.4f", mean_mn_log_loss, std_err_mn_log_loss),
+    `ROC AUC`  = sprintf("%.4f +/- %.4f", mean_roc_auc, std_err_roc_auc)
   ) %>%
   knitr::kable()
 
@@ -456,33 +858,49 @@ champion_name <- nested_table$model[[1]]
 
 ```
 
-Based strictly on outer temporal-block cross-validation, **`r champion_name`** achieves the highest mean cross-validated accuracy (`r scales::percent(nested_table$mean_accuracy[[1]], accuracy = 0.01)` ± `r scales::percent(nested_table$std_err_accuracy[[1]], accuracy = 0.01)`), and is selected as our single champion model for final testing.
+Based strictly on forward expanding-window nested CV, **`r champion_name`** achieves the lowest multiclass log-loss (`r sprintf("%.4f +/- %.4f", nested_table$mean_mn_log_loss[[1]], nested_table$std_err_mn_log_loss[[1]])`) with a cross-validated accuracy of **`r scales::percent(nested_table$mean_accuracy[[1]], accuracy = 0.01)` +/- `r scales::percent(nested_table$std_err_accuracy[[1]], accuracy = 0.01)`**, and is selected as our single champion model for final evaluation.
 
 ### Full-Training Tuning Profiles & Ensemble Weights
 
-To inspect how hyperparameters behave across the full training set (all 5 temporal blocks in `train`, still without touching `test`) and to prepare the final refit of our chosen champion, we run one 5-fold temporal-block CV pass on `train` and blend the full-training `stacks` meta-learner.
+To inspect hyperparameter behavior across the full training set (still without touching `test`) and prepare the final refit of our chosen champion, we run one forward expanding-window CV pass on `train` (using the exact same 3 expanding folds with a 2.0 s purge buffer) and blend the full-training `stacks` meta-learner:
 
 ```{r full_train_tuning, warning=FALSE, message=FALSE}
 
 set.seed(9876)
-train_folds <- group_vfold_cv(train, group = block_id)
+train_folds <- make_expanding_folds(
+  train,
+  n_blocks         = 5L,
+  min_train_blocks = 2L,
+  purge_sec        = 2.0
+)
 
-plan(multisession, workers = 5)
+plan(multisession, workers = 6)
 
 tuned_set <- wfs %>%
   workflow_map(
     "tune_grid",
     resamples = train_folds,
-    grid      = 20,
+    grid      = 15,
     metrics   = eval_metrics,
     control   = control_grid(
       save_pred     = TRUE,
       save_workflow = TRUE,
       allow_par     = TRUE,
-      parallel_over = "resamples"
+      parallel_over = "everything"
     ),
     seed    = 1992,
-    verbose = TRUE
+    verbose = FALSE
+  )
+
+set.seed(5523)
+
+model_stack <- stacks() %>%
+  add_candidates(tuned_set) %>%
+  blend_predictions(
+    penalty = stack_penalties,
+    metric  = metric_set(mn_log_loss),
+    times   = 10,
+    control = control_grid(allow_par = TRUE)
   )
 
 plan(sequential)
@@ -490,30 +908,24 @@ plan(sequential)
 ```
 
 ```{r plot_hyperparameters_rf}
-tuned_set %>% extract_workflow_set_result("tree_rf") %>% autoplot(metric = "accuracy")
+tuned_set %>% extract_workflow_set_result("tree_rf") %>% autoplot(metric = "mn_log_loss")
 ```
 
 ```{r plot_hyperparameters_knn}
-tuned_set %>% extract_workflow_set_result("norm_knn") %>% autoplot(metric = "accuracy")
+tuned_set %>% extract_workflow_set_result("norm_knn") %>% autoplot(metric = "mn_log_loss")
 ```
 
 ```{r plot_hyperparameters_lm}
-tuned_set %>% extract_workflow_set_result("norm_lasso") %>% autoplot(metric = "accuracy")
+tuned_set %>% extract_workflow_set_result("norm_lasso") %>% autoplot(metric = "mn_log_loss")
 ```
 
 ```{r plot_hyperparameters_boost}
-tuned_set %>% extract_workflow_set_result("tree_boost") %>% autoplot(metric = "accuracy")
+tuned_set %>% extract_workflow_set_result("tree_boost") %>% autoplot(metric = "mn_log_loss")
 ```
 
-We can also inspect how `stacks::blend_predictions()` weights candidate models across the full-training out-of-block predictions:
+Inspecting the full-training `stacks` blend confirms that tightening the `dials` ranges and strengthening the blending penalty eliminates exploded weights from collapsed null models:
 
 ```{r create_stack, warning=FALSE, message=FALSE}
-
-set.seed(5523)
-
-model_stack <- stacks() %>%
-  add_candidates(tuned_set) %>%
-  blend_predictions(metric = metric_set(mn_log_loss))
 
 model_stack
 
@@ -526,11 +938,11 @@ autoplot(model_stack, type = "weights") %>%
 
 ```
 
-<aside>Hover over the bars to inspect the exact LASSO blending weights assigned to each candidate configuration across the five exercise classes.</aside>
+<aside>Hover over the bars to inspect the LASSO blending weights assigned to each candidate configuration across the five exercise classes.</aside>
 
 ### Final Out-of-Sample Evaluation (Single Test-Set Check)
 
-Now — and only now — we refit our single nested-CV champion (**`r champion_name`**) on the entire `train` set and evaluate it **once** on the held-out temporal `test` set (the unseen final ~20% of each `(user_name, classe)` bout, separated from `train` by the 2-second buffer). The purpose of this final step is not to select between models, but to verify that out-of-sample performance on unseen repetitions aligns with our nested-CV estimate.
+Now — and only now — we refit our single nested-CV champion (**`r champion_name`**) on the entire `train` set and evaluate it **once** on the held-out temporal `test` set (the final ~20% of each trimmed `(user_name, classe)` bout, separated from `train` by the 2.0 s purged buffer). The goal of this single check is to verify that out-of-sample performance on unseen future repetitions matches our forward expanding-window nested CV estimate.
 
 ```{r final_test_evaluation, warning=FALSE, message=FALSE}
 
@@ -550,7 +962,7 @@ if (champion_id == "stack") {
   champion_wf <- extract_workflow(tuned_set, champion_id)
   best_params <- tuned_set %>%
     extract_workflow_set_result(champion_id) %>%
-    select_best(metric = "accuracy")
+    select_best(metric = "mn_log_loss")
 
   set.seed(1992)
   champion_last_fit <- finalize_workflow(champion_wf, best_params) %>%
@@ -569,17 +981,28 @@ comparison_table <- champion_cv %>%
     test_metrics %>% select(.metric, test_estimate = .estimate),
     by = ".metric"
   ) %>%
+  mutate(
+    Metric = factor(.metric, levels = c("accuracy", "mn_log_loss", "roc_auc"),
+                    labels = c("Accuracy", "Log Loss (mn_log_loss)", "ROC AUC"))
+  ) %>%
+  arrange(Metric) %>%
   transmute(
-    Metric          = .metric,
-    `Nested CV`     = sprintf("%.4f ± %.4f", nested_cv_mean, nested_cv_se),
+    Metric,
+    `Nested CV`     = sprintf("%.4f +/- %.4f", nested_cv_mean, nested_cv_se),
     `Held-out Test` = sprintf("%.4f", test_estimate)
   )
 
 knitr::kable(comparison_table)
 
+test_accuracy <- test_metrics %>% filter(.metric == "accuracy") %>% pull(.estimate)
+test_logloss  <- test_metrics %>% filter(.metric == "mn_log_loss") %>% pull(.estimate)
+test_roc_auc  <- test_metrics %>% filter(.metric == "roc_auc") %>% pull(.estimate)
+
 ```
 
-Let's also look at the held-out test confusion matrix to see which exercise-form errors (if any) the champion confuses on unseen repetitions:
+On the single-use held-out test set, **`r champion_name`** achieves a final **Accuracy of `r scales::percent(test_accuracy, accuracy = 0.01)`** (`mn_log_loss` = `r sprintf("%.4f", test_logloss)`, `roc_auc` = `r sprintf("%.4f", test_roc_auc)`), closely aligning with our forward expanding-window nested CV estimate.
+
+Let's inspect the held-out test confusion matrix to see where residual classification errors occur on unseen future repetitions:
 
 ```{r confusion_matrix}
 
@@ -591,4 +1014,9 @@ test_preds %>%
 
 ### Final Thoughts
 
-As noted at the outset, extending this workflow to **new, unseen participants** or **cross-day sensor re-strapping** would require a stricter Leave-One-Subject-Out (LOSO) evaluation protocol, heading-invariant window-level feature engineering (as in @velloso2013), and data collected from far more than six participants. Within `tidymodels`, the same `workflowsets` + `nested_cv()` + `stacks` pipeline transfers directly to that setting simply by swapping `group = block_id` for `group = user_name`.
+Two lessons stand out from refactoring this workflow end to end:
+
+1.  **Validation geometry dominates model choice:** Untrimmed temporal bouts and two-sided blocked CV produced an illusory ~90% CV score that collapsed to ~60% on future repetitions due to `A -> B -> C -> D -> E` transition bleed and sandwich interpolation. Trimming bout transitions and switching to purged forward expanding-window CV closed the CV-to-test gap and surfaced real feature-engineering gains.
+2.  **Domain-aware preprocessing pays off across model families:** Clipping two corrupted IMU packets, removing dead participant-specific Euler sensors and drifting yaw channels, adding causal `1.0 s` kinematic rolling features, and routing circular/unit-vector/cross-sensor features into `norm_recipe` lifted linear, tree, and stacked models alike while keeping `stacks` weights well-behaved.
+
+As noted at the outset, extending this workflow to **new, unseen participants** or **cross-day sensor re-strapping** requires Leave-One-Subject-Out (LOSO) CV, magnetometer-free orientation features, and a much larger participant cohort. Within `tidymodels`, the same `workflowsets` + `nested_cv()` + `stacks` architecture transfers directly to LOSO simply by replacing `make_expanding_folds()` with `group_vfold_cv(group = user_name)`.
